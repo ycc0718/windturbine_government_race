@@ -9,9 +9,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;600;700;900&family=Noto+Sans+TC:wght@300;400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/ScrollTrigger.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/SplitText.min.js"></script>
 <style>
 :root{
   --paper:#F4F6F4; --surface:#FFFFFF; --surface-2:#EAEEF0;
@@ -395,18 +395,19 @@ svg text:not([font-weight]){font-family:var(--mono);}
 function __init(){
   var STC={run:'#15619E',part:'#E0952B',dev:'#9AA7B2'};
   var STL={run:'運轉中',part:'部分併網／施工中',dev:'開發中'};
+  var FARM_LIVE={}; // populated from /api/wind-total's per-unit breakdown, id -> {mw, datetime}
   var FARMS=[
-    {id:"f1",name:"海洋風場 Formosa 1",group:"offshore",dev:"海洋風電（JERA・麥格理・上緯）",cap:128,turbines:22,model:"Siemens SWT 4.0 / 6.0",unit:"4–6 MW",depth:"15–30 m",dist:"約 2–6 km",site:"苗栗竹南外海",status:"run",cod:"2019",lat:24.713,lng:120.855,annual:"約 4.8 億度",homes:"約 12.8 萬戶",offtake:"售電台電（示範獎勵・躉購 20 年）",tl:[["2017","第一階段 2 部示範機組併網"],["2019","22 部機組全數商轉，台灣首座離岸風場"]],note:"台灣離岸風電起點，採示範獎勵機制。座標為風場概略中心，僅供示意。"},
-    {id:"tp1",name:"台電離岸一期",group:"offshore",dev:"台灣電力公司",cap:110,turbines:21,model:"Hitachi 5.2 MW",unit:"5.2 MW",depth:"約 20 m",dist:"約 8 km",site:"彰化芳苑外海",status:"run",cod:"2020",lat:24.10,lng:120.30,annual:"約 3.6 億度",homes:"約 9 萬戶",offtake:"台電自有機組，併入台電電網",tl:[["2017","示範機組設置"],["2020","21 部機組商轉"]],note:"台電自建首座離岸風場。"},
-    {id:"f2",name:"海能風場 Formosa 2",group:"offshore",dev:"海能風力發電（JERA 等）",cap:376,turbines:47,model:"MHI Vestas V174",unit:"8 MW",depth:"20–40 m",dist:"約 4–10 km",site:"苗栗外海",status:"run",cod:"2023",lat:24.78,lng:120.74,annual:"約 14 億度",homes:"約 38 萬戶",offtake:"售電台電（遴選躉購 20 年）",tl:[["2022","首座機組併網"],["2023","全數機組商轉"]],note:""},
-    {id:"yl",name:"允能風場 Yunlin",group:"offshore",dev:"達德能源 wpd",cap:640,turbines:80,model:"Siemens Gamesa SG 8.0-167",unit:"8 MW",depth:"7–35 m",dist:"約 8 km",site:"雲林外海",status:"run",cod:"2024",lat:23.84,lng:120.10,annual:"約 24 億度",homes:"約 60 萬戶",offtake:"售電台電（遴選躉購 20 年）",tl:[["2021","海事工程啟動"],["2024","640 MW 全數完工商轉"]],note:"曾因海床地質與施工延宕，最終於 2024 年全數完工。"},
-    {id:"gc1",name:"大彰化東南及西南第一階段",group:"offshore",dev:"沃旭能源 Ørsted",cap:900,turbines:111,model:"Siemens Gamesa SG 8.0-167",unit:"8 MW",depth:"30–45 m",dist:"35–60 km",site:"彰化外海",status:"run",cod:"2024",lat:24.00,lng:120.02,annual:"約 36 億度",homes:"約 100 萬戶",offtake:"售電台電（遴選躉購 20 年）",tl:[["2021","海上施工開始"],["2024/4","900 MW 全數併網，啟用時為亞太最大"]],note:"沃旭在台首座 GW 級風場。"},
-    {id:"cfxd",name:"彰芳暨西島 CFXD",group:"offshore",dev:"哥本哈根基礎建設基金 CIP",cap:600,turbines:62,model:"Siemens Gamesa SG 8.0",unit:"8 MW",depth:"30–40 m",dist:"約 30–45 km",site:"彰化外海",status:"run",cod:"2024",lat:24.07,lng:120.14,annual:"約 22 億度",homes:"約 58 萬戶",offtake:"售電台電（遴選躉購 20 年）",tl:[["2021","彰芳一期首批併網"],["2024","彰芳二期＋西島完工"]],note:"含彰芳一期、二期與西島，總容量約 600 MW。"},
-    {id:"zn",name:"中能風場 Zhong Neng",group:"offshore",dev:"中能發電（中鋼集團）",cap:300,turbines:31,model:"Siemens Gamesa SG 14-222 DD",unit:"約 10 MW",depth:"約 35 m",dist:"約 30 km",site:"彰化外海",status:"run",cod:"2024",lat:24.12,lng:120.21,annual:"約 11 億度",homes:"約 28 萬戶",offtake:"售電台電（遴選躉購 20 年）",tl:[["2023","水下基礎安裝"],["2024","機組陸續併網商轉"]],note:"中鋼集團主導，帶動國內風電供應鏈。"},
+    {id:"f1",name:"海洋風場 Formosa 1",group:"offshore",dev:"海洋風電（JERA・麥格理・上緯）",cap:128,turbines:22,model:"Siemens SWT 4.0 / 6.0",unit:"4–6 MW",depth:"15–30 m",dist:"約 2–6 km",site:"苗栗竹南外海",status:"run",cod:"2019",lat:24.713,lng:120.855,annual:"約 4.8 億度",homes:"約 12.8 萬戶",offtake:"售電台電（示範獎勵・躉購 20 年）",liveEligible:true,tl:[["2017","第一階段 2 部示範機組併網"],["2019","22 部機組全數商轉，台灣首座離岸風場"]],note:"台灣離岸風電起點，採示範獎勵機制。座標為風場概略中心，僅供示意。"},
+    {id:"tp1",name:"台電離岸一期",group:"offshore",dev:"台灣電力公司",cap:110,turbines:21,model:"Hitachi 5.2 MW",unit:"5.2 MW",depth:"約 20 m",dist:"約 8 km",site:"彰化芳苑外海",status:"run",cod:"2020",lat:24.10,lng:120.30,annual:"約 3.6 億度",homes:"約 9 萬戶",offtake:"台電自有機組，併入台電電網",liveEligible:true,tl:[["2017","示範機組設置"],["2020","21 部機組商轉"]],note:"台電自建首座離岸風場。"},
+    {id:"f2",name:"海能風場 Formosa 2",group:"offshore",dev:"海能風力發電（JERA 等）",cap:376,turbines:47,model:"MHI Vestas V174",unit:"8 MW",depth:"20–40 m",dist:"約 4–10 km",site:"苗栗外海",status:"run",cod:"2023",lat:24.78,lng:120.74,annual:"約 14 億度",homes:"約 38 萬戶",offtake:"售電台電（遴選躉購 20 年）",liveEligible:true,tl:[["2022","首座機組併網"],["2023","全數機組商轉"]],note:""},
+    {id:"yl",name:"允能風場 Yunlin",group:"offshore",dev:"達德能源 wpd",cap:640,turbines:80,model:"Siemens Gamesa SG 8.0-167",unit:"8 MW",depth:"7–35 m",dist:"約 8 km",site:"雲林外海",status:"run",cod:"2024",lat:23.84,lng:120.10,annual:"約 24 億度",homes:"約 60 萬戶",offtake:"售電台電（遴選躉購 20 年）",liveEligible:true,tl:[["2021","海事工程啟動"],["2024","640 MW 全數完工商轉"]],note:"曾因海床地質與施工延宕，最終於 2024 年全數完工。"},
+    {id:"gc1",name:"大彰化東南及西南第一階段",group:"offshore",dev:"沃旭能源 Ørsted",cap:900,turbines:111,model:"Siemens Gamesa SG 8.0-167",unit:"8 MW",depth:"30–45 m",dist:"35–60 km",site:"彰化外海",status:"run",cod:"2024",lat:24.00,lng:120.02,annual:"約 36 億度",homes:"約 100 萬戶",offtake:"售電台電（遴選躉購 20 年）",liveEligible:true,tl:[["2021","海上施工開始"],["2024/4","900 MW 全數併網，啟用時為亞太最大"]],note:"沃旭在台首座 GW 級風場。"},
+    {id:"cfxd",name:"彰芳暨西島 CFXD",group:"offshore",dev:"哥本哈根基礎建設基金 CIP",cap:600,turbines:62,model:"Siemens Gamesa SG 8.0",unit:"8 MW",depth:"30–40 m",dist:"約 30–45 km",site:"彰化外海",status:"run",cod:"2024",lat:24.07,lng:120.14,annual:"約 22 億度",homes:"約 58 萬戶",offtake:"售電台電（遴選躉購 20 年）",liveEligible:true,tl:[["2021","彰芳一期首批併網"],["2024","彰芳二期＋西島完工"]],note:"含彰芳一期、二期與西島，總容量約 600 MW。"},
+    {id:"zn",name:"中能風場 Zhong Neng",group:"offshore",dev:"中能發電（中鋼集團）",cap:300,turbines:31,model:"Siemens Gamesa SG 14-222 DD",unit:"約 10 MW",depth:"約 35 m",dist:"約 30 km",site:"彰化外海",status:"run",cod:"2024",lat:24.12,lng:120.21,annual:"約 11 億度",homes:"約 28 萬戶",offtake:"售電台電（遴選躉購 20 年）",liveEligible:true,tl:[["2023","水下基礎安裝"],["2024","機組陸續併網商轉"]],note:"中鋼集團主導，帶動國內風電供應鏈。"},
     {id:"hl",name:"海龍二號及三號 Hai Long",group:"offshore",dev:"Northland・三井・Gentari",cap:1044,turbines:73,model:"Siemens Gamesa SG 14-222 DD",unit:"14 MW",depth:"30–55 m",dist:"約 45–70 km",site:"彰化外海",status:"part",cod:"2024–2026",lat:23.90,lng:119.90,annual:"約 40 億度（全場）",homes:"約 100 萬戶",offtake:"售電台電（二號 A 遴選躉購・二號 B／三號競標費率）",tl:[["2024","海龍二號首批機組併網"],["2025","海龍三號施工推進"],["2026","規劃全數完工"]],note:"含二號（532 MW）與三號（512 MW），仍有數十座機組施工中。"},
     {id:"tp2",name:"台電離岸二期",group:"offshore",dev:"台灣電力公司（富崴能源統包）",cap:294.5,turbines:31,model:"SOV 9.5 MW 級",unit:"9.5 MW",depth:"37–49 m",dist:"彰化鹿港外海",site:"彰化鹿港外海",status:"dev",cod:"預計 2026",lat:24.15,lng:120.18,annual:"逾 10 億度",homes:"約 27 萬戶",offtake:"台電自有機組（開發中，未來併入台電電網）",tl:[["2020","富崴能源得標統包"],["2025","施工進度逾九成"],["2026","規劃全面竣工併網"]],note:"潛力場址第 26 號，面積 50.13 km²。"},
     {id:"gc24",name:"大彰化西南二階及西北",group:"offshore",dev:"沃旭能源 Ørsted",cap:920,turbines:66,model:"Siemens Gamesa SG 14-236 DD",unit:"14 MW",depth:"30–45 m",dist:"35–60 km",site:"彰化外海",status:"part",cod:"2025–2026",lat:23.95,lng:119.95,annual:"約 36 億度",homes:"約 200 萬戶（全場）",offtake:"企業購電合約（CPPA）· 台積電全數承購・20 年",cppa:true,buyer:"台積電",tl:[["2025/4","首座水下基礎安裝"],["2025/7","首座機組併網發電"],["2026","規劃全數商轉"]],note:"全球首座專為台積電供應綠電的離岸風場；採無打樁負壓沉箱基礎。台灣首座 CPPA（企業購售電合約）離岸風場，電能全數歸台積電，不屬台電購電範圍。"},
-    {id:"on-tp",name:"台電陸域風力（西海岸）",group:"onshore",dev:"台灣電力公司",cap:298,turbines:"逾 160 部",model:"多型號（2–3 MW 級）",unit:"2–3 MW",depth:"—",dist:"沿岸陸域",site:"桃園・新竹・苗栗・彰化・雲林",status:"run",cod:"2003 起陸續",lat:24.30,lng:120.45,annual:"約 7 億度",homes:"約 18 萬戶",offtake:"台電自有機組，併入台電電網",tl:[["2003","石門等首批陸域風機"],["—","沿西海岸陸續擴建"]],note:"為多座陸域風場概略彙總，容量為估計值，僅供整體示意。"},
+    {id:"on-tp",name:"台電陸域風力（西海岸）",group:"onshore",dev:"台灣電力公司",cap:298,turbines:"逾 160 部",model:"多型號（2–3 MW 級）",unit:"2–3 MW",depth:"—",dist:"沿岸陸域",site:"桃園・新竹・苗栗・彰化・雲林",status:"run",cod:"2003 起陸續",lat:24.30,lng:120.45,annual:"約 7 億度",homes:"約 18 萬戶",offtake:"台電自有機組，併入台電電網",liveEligible:true,tl:[["2003","石門等首批陸域風機"],["—","沿西海岸陸續擴建"]],note:"為多座陸域風場概略彙總，容量為估計值，僅供整體示意。"},
     {id:"on-pri",name:"民營陸域風力（英華威等）",group:"onshore",dev:"英華威／中鋼等",cap:360,turbines:"逾 180 部",model:"多型號（2–3 MW 級）",unit:"2–3 MW",depth:"—",dist:"沿岸陸域",site:"桃竹苗・彰化・雲林沿海",status:"run",cod:"2007 起陸續",lat:24.55,lng:120.72,annual:"約 8 億度",homes:"約 20 萬戶",offtake:"售電台電（躉購）",tl:[["2007","民營陸域風場起步"],["—","沿西海岸陸續擴建"]],note:"為多座民營陸域風場概略彙總，容量為估計值，僅供整體示意。"}
   ];
   var LNGMIN=119.80,LNGMAX=122.15,LATMIN=21.75,LATMAX=25.42;
@@ -432,13 +433,25 @@ function __init(){
   var active=null;
 
   var back=document.getElementById('fmodalBack'), modal=document.getElementById('fmodal');
+  function liveBlockHTML(f){
+    if(!f.liveEligible){
+      return '<div class="mlive"><div><div class="lu">即時發電量</div><div class="lv unavailable">台電未單獨列出此機組</div></div></div>';
+    }
+    var live=FARM_LIVE[f.id];
+    if(live && typeof live.mw==='number'){
+      return '<div class="mlive"><div><div class="lu">即時發電量</div><div><span class="lv">'+live.mw.toFixed(0)+'</span> <span class="lu">MW</span></div></div><div class="note">台灣電力公司 · '+(live.datetime||'')+'</div></div>';
+    }
+    return '<div class="mlive"><div><div class="lu">即時發電量</div><div class="lv unavailable">尚未取得此機組即時值</div></div></div>';
+  }
   function openModal(id){var f=FARMS.filter(function(x){return x.id===id;})[0];if(!f||!back||!modal)return;active=f;
     var sp=[['裝置容量',f.cap+' MW'],['狀態',STL[f.status]],['風機數量',f.turbines+(typeof f.turbines==='number'?' 部':'')],['單機容量',f.unit],['風機型號',f.model],['離岸距離',f.dist],['水深',f.depth],['年發電量',f.annual],['可供應',f.homes],['併網',f.cod]];
     var spH=sp.map(function(x){return '<div class="sp"><div class="k">'+x[0]+'</div><div class="v">'+x[1]+'</div></div>';}).join('');
     var tlH=(f.tl||[]).map(function(t){return '<div class="tli"><span class="yr">'+t[0]+'</span><span class="ev">'+t[1]+'</span></div>';}).join('');
     modal.innerHTML='<div class="mh"><div class="mstatus" style="color:'+STC[f.status]+'">● '+STL[f.status]+'</div><div class="mname">'+f.name+'</div><div class="mdev">'+f.dev+' · '+f.site+'</div><button class="mclose" aria-label="關閉">×</button></div>'
+      +liveBlockHTML(f)
+      +'<div class="specs">'+spH+'</div>'
       +'<div class="moff'+(f.cppa?' cppa':'')+'"><div class="lu">售電對象</div><div class="lv2">'+f.offtake+'</div></div>'
-      +'<div class="specs">'+spH+'</div>'+(tlH?'<div class="mtl"><h4>開發與營運歷程</h4>'+tlH+'</div>':'')+(f.note?'<div class="mnote">'+f.note+'</div>':'');
+      +(tlH?'<div class="mtl"><h4>開發與營運歷程</h4>'+tlH+'</div>':'')+(f.note?'<div class="mnote">'+f.note+'</div>':'');
     modal.querySelector('.mclose').addEventListener('click',closeModal);
     back.classList.add('on');modal.classList.add('on');}
   function closeModal(){active=null;if(back)back.classList.remove('on');if(modal)modal.classList.remove('on');}
@@ -465,10 +478,14 @@ function __init(){
     if(pctEl)pctEl.textContent=(payload.wind_total_mw/NATIONAL_WIND_CAPACITY_MW*100).toFixed(0)+'%';
     if(tagEl)tagEl.textContent='台灣電力公司 · '+(payload.datetime||'')+' 更新（每 10 分鐘）';
   }
+  function applyFarmLive(farms){
+    FARM_LIVE=farms||{};
+    if(active && active.liveEligible && back && back.classList.contains('on')) openModal(active.id); // refresh open modal in place
+  }
   function fetchWind(){
     setLiveState('loading');
     fetch(WIND_API,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('bad status');return r.json();})
-      .then(function(d){if(typeof d.wind_total_mw!=='number')throw new Error('bad payload');setLiveState('success',d);})
+      .then(function(d){if(typeof d.wind_total_mw!=='number')throw new Error('bad payload');setLiveState('success',d);applyFarmLive(d.farms);})
       .catch(function(){setLiveState('error');});
   }
   fetchWind();
@@ -505,8 +522,15 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
 
 <script>
 (function(){
-  if (typeof gsap === 'undefined') return; // GSAP CDN unavailable: page still works, just without motion.
-  gsap.registerPlugin(ScrollTrigger, SplitText);
+  if (typeof gsap === 'undefined') { console.warn('GSAP failed to load from CDN; page runs without motion.'); return; }
+  gsap.registerPlugin(ScrollTrigger);
+  var hasSplitText = typeof SplitText !== 'undefined';
+  if (hasSplitText) gsap.registerPlugin(SplitText);
+  else console.warn('GSAP SplitText failed to load from CDN; hero headline falls back to a simple fade.');
+
+  // Run each animation module independently: if one throws (e.g. a plugin didn't load),
+  // the rest of the page's motion still works instead of all of it silently dying.
+  function safe(label, fn){ try { fn(); } catch (err) { console.warn('GSAP module "' + label + '" failed:', err); } }
 
   var nav = document.getElementById('nav'), bar = document.getElementById('progress'), photo = document.getElementById('heroPhoto');
 
@@ -531,63 +555,77 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     var isMobile = context.conditions.isMobile;
     var cleanups = [];
 
-    // hero headline: split into characters and reveal on load
-    var heroH1 = document.querySelector('.hero h1');
-    if (heroH1) {
-      var split = SplitText.create(heroH1, { type: 'words, chars' });
-      if (reduceMotion) {
-        gsap.set(split.chars, { autoAlpha: 1, y: 0 });
-      } else {
-        gsap.from(split.chars, { autoAlpha: 0, y: 24, stagger: 0.018, duration: 0.7, ease: 'power3.out', delay: 0.15 });
+    // hero headline: split into characters and reveal on load; falls back to a plain fade
+    // if the SplitText plugin didn't load, so a CDN hiccup on one plugin doesn't lose the effect entirely.
+    safe('hero headline', function(){
+      var heroH1 = document.querySelector('.hero h1');
+      if (!heroH1) return;
+      if (hasSplitText) {
+        var split = SplitText.create(heroH1, { type: 'words, chars' });
+        if (reduceMotion) {
+          gsap.set(split.chars, { autoAlpha: 1, y: 0 });
+        } else {
+          gsap.from(split.chars, { autoAlpha: 0, y: 24, stagger: 0.018, duration: 0.7, ease: 'power3.out', delay: 0.15 });
+        }
+        cleanups.push(function(){ split.revert(); });
+      } else if (!reduceMotion) {
+        gsap.from(heroH1, { autoAlpha: 0, y: 24, duration: 0.8, ease: 'power3.out', delay: 0.15 });
       }
-      cleanups.push(function(){ split.revert(); });
-    }
+    });
 
     // hero photo parallax
-    if (!reduceMotion && photo) {
-      gsap.to(photo, {
-        yPercent: isMobile ? 6 : 14,
-        ease: 'none',
-        scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true }
-      });
-    }
+    safe('hero parallax', function(){
+      if (!reduceMotion && photo) {
+        gsap.to(photo, {
+          yPercent: isMobile ? 6 : 14,
+          ease: 'none',
+          scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true }
+        });
+      }
+    });
 
     // generic reveal-on-scroll for any .reveal element (replaces IntersectionObserver)
-    var DELAY = { d1: 0.08, d2: 0.16, d3: 0.24 };
-    gsap.utils.toArray('.reveal').forEach(function(el){
-      if (reduceMotion) { gsap.set(el, { autoAlpha: 1, y: 0 }); return; }
-      var delay = 0;
-      for (var k in DELAY) { if (el.classList.contains(k)) delay = DELAY[k]; }
-      gsap.from(el, {
-        autoAlpha: 0, y: 24, duration: 0.9, delay: delay, ease: 'power2.out',
-        scrollTrigger: { trigger: el, start: 'top 88%', toggleActions: 'play none none none' }
+    safe('reveal-on-scroll', function(){
+      var DELAY = { d1: 0.08, d2: 0.16, d3: 0.24 };
+      gsap.utils.toArray('.reveal').forEach(function(el){
+        if (reduceMotion) { gsap.set(el, { autoAlpha: 1, y: 0 }); return; }
+        var delay = 0;
+        for (var k in DELAY) { if (el.classList.contains(k)) delay = DELAY[k]; }
+        gsap.from(el, {
+          autoAlpha: 0, y: 24, duration: 0.9, delay: delay, ease: 'power2.out',
+          scrollTrigger: { trigger: el, start: 'top 88%', toggleActions: 'play none none none' }
+        });
       });
     });
 
     // animated counters (30 秒現況 stat band)
-    gsap.utils.toArray('[data-count]').forEach(function(el){
-      var target = parseFloat(el.getAttribute('data-count'));
-      var dec = parseInt(el.getAttribute('data-dec') || '0', 10);
-      if (reduceMotion) { el.textContent = target.toFixed(dec); return; }
-      var obj = { v: 0 };
-      gsap.to(obj, {
-        v: target, duration: 1.2, ease: 'power3.out',
-        onUpdate: function(){ el.textContent = obj.v.toFixed(dec); },
-        scrollTrigger: { trigger: el, start: 'top 90%', toggleActions: 'play none none none' }
+    safe('counters', function(){
+      gsap.utils.toArray('[data-count]').forEach(function(el){
+        var target = parseFloat(el.getAttribute('data-count'));
+        var dec = parseInt(el.getAttribute('data-dec') || '0', 10);
+        if (reduceMotion) { el.textContent = target.toFixed(dec); return; }
+        var obj = { v: 0 };
+        gsap.to(obj, {
+          v: target, duration: 1.2, ease: 'power3.out',
+          onUpdate: function(){ el.textContent = obj.v.toFixed(dec); },
+          scrollTrigger: { trigger: el, start: 'top 90%', toggleActions: 'play none none none' }
+        });
       });
     });
 
     // myth charts (迷思 01–03): bars grow / lines draw as the reader scrolls through each chapter
-    document.querySelectorAll('.chapter').forEach(function(section){
-      var bars = section.querySelectorAll('.bar');
-      var lines = section.querySelectorAll('.draw');
-      if (!bars.length && !lines.length) return;
-      if (reduceMotion) return; // final state (fully drawn) is already the natural, un-animated state
-      var tl = gsap.timeline({
-        scrollTrigger: { trigger: section, start: 'top 75%', end: 'top 25%', scrub: 1 }
+    safe('myth charts', function(){
+      document.querySelectorAll('.chapter').forEach(function(section){
+        var bars = section.querySelectorAll('.bar');
+        var lines = section.querySelectorAll('.draw');
+        if (!bars.length && !lines.length) return;
+        if (reduceMotion) return; // final state (fully drawn) is already the natural, un-animated state
+        var tl = gsap.timeline({
+          scrollTrigger: { trigger: section, start: 'top 75%', end: 'top 25%', scrub: 1 }
+        });
+        if (bars.length) tl.from(bars, { scaleY: 0, transformOrigin: 'bottom', stagger: 0.1, ease: 'none' }, 0);
+        if (lines.length) tl.from(lines, { strokeDashoffset: 1, ease: 'none' }, 0);
       });
-      if (bars.length) tl.from(bars, { scaleY: 0, transformOrigin: 'bottom', stagger: 0.1, ease: 'none' }, 0);
-      if (lines.length) tl.from(lines, { strokeDashoffset: 1, ease: 'none' }, 0);
     });
 
     return function(){ cleanups.forEach(function(fn){ fn(); }); };
@@ -620,7 +658,8 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
 .fmodal .mlive{margin:20px 28px 0;padding:18px 22px;border:1px solid var(--line);border-radius:14px;background:var(--wash);display:flex;align-items:flex-end;justify-content:space-between;gap:14px;}
 .fmodal .mlive .lu{font-family:var(--mono);font-size:11.5px;color:var(--ink-soft);}
 .fmodal .mlive .lv{font-family:var(--serif);font-weight:700;font-size:42px;color:var(--accent-deep);line-height:1;}
-.fmodal .mlive .lcf{font-family:var(--serif);font-weight:700;font-size:28px;color:var(--accent);line-height:1;}
+.fmodal .mlive .lv.unavailable{font-size:16px;color:var(--ink-dim);font-weight:500;}
+.fmodal .mlive .note{max-width:190px;text-align:right;font-size:12px;color:var(--ink-soft);line-height:1.5;}
 .fmodal .specs{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);margin:20px 28px 0;border:1px solid var(--line);border-radius:12px;overflow:hidden;}
 .fmodal .sp{background:var(--surface);padding:12px 15px;}
 .fmodal .sp .k{font-family:var(--mono);font-size:11px;color:var(--ink-dim);}

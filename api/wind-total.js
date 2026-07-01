@@ -11,6 +11,23 @@ const FETCH_TIMEOUT_MS = 8000;
 
 let cache = null; // { payload, fetchedAt }
 
+// Maps our farm ids to the exact UNIT_NAME (or unit_name) strings Taipower's genary feed
+// uses for that project's generating unit(s). Only fill in an entry once you've confirmed
+// the real field value from a live genary.json response — do NOT guess a name here, a
+// mismatched entry would attribute the wrong farm's output to another farm's card, which
+// is worse than showing "no data yet".
+// Example once confirmed: f1: ['海洋風電'] — matched by substring, case-sensitive.
+const FARM_UNIT_NAMES = {
+  // f1: [],
+  // tp1: [],
+  // f2: [],
+  // yl: [],
+  // gc1: [],
+  // cfxd: [],
+  // zn: [],
+  // 'on-tp': [],
+};
+
 function sumWindOutput(rows) {
   let total = 0;
   let matched = false;
@@ -28,6 +45,30 @@ function sumWindOutput(rows) {
   return matched ? total : null;
 }
 
+function perFarmOutput(rows) {
+  const farms = {};
+  for (const [farmId, nameFragments] of Object.entries(FARM_UNIT_NAMES)) {
+    if (!nameFragments || nameFragments.length === 0) continue;
+    let mw = 0;
+    let matched = false;
+    for (const row of rows) {
+      const unit = String(row.UNIT_NAME ?? row.unit_name ?? '');
+      if (nameFragments.some((frag) => unit.includes(frag))) {
+        const p = parseFloat(row.P ?? row.p);
+        if (!Number.isNaN(p)) {
+          mw += p;
+          matched = true;
+        }
+      }
+    }
+    if (matched) {
+      const row = rows.find((r) => nameFragments.some((frag) => String(r.UNIT_NAME ?? r.unit_name ?? '').includes(frag)));
+      farms[farmId] = { mw: Math.round(mw * 10) / 10, datetime: (row && (row.DATETIME || row.datetime)) || null };
+    }
+  }
+  return farms;
+}
+
 async function fetchFromTaipower() {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
@@ -43,6 +84,7 @@ async function fetchFromTaipower() {
     return {
       wind_total_mw: Math.round(windTotalMw * 10) / 10,
       datetime: (withDatetime && (withDatetime.DATETIME || withDatetime.datetime)) || null,
+      farms: perFarmOutput(rows),
       source: SOURCE,
       disclaimer: DISCLAIMER,
       updated_at: new Date().toISOString(),
