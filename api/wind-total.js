@@ -20,20 +20,30 @@ const WIND_GROUP_TEXT = '風力';
 let cache = null; // { payload, fetchedAt }
 
 // Maps our farm ids to the exact generating-unit name substrings Taipower's genary feed
-// uses (column [2] of a detail row) for that project. Only fill in an entry once you've
-// confirmed the real value from a live response — a mismatched entry would attribute the
-// wrong farm's output to another farm's card, which is worse than showing "no data yet".
-// Example once confirmed: f1: ['海洋'] — matched by substring.
+// uses (column [2] of a detail row) for that project. Confirmed 2026-07-02 from a live
+// /api/wind-total?debug=wind response, cross-checked against each farm's known installed
+// capacity (several match exactly): f1/f2/yl/gc1 match capacityMw exactly; tp1/cfxd/zn are
+// within a few MW (Taipower's own listed capacity vs. the officially announced figure).
 const FARM_UNIT_NAMES = {
-  // f1: [],
-  // tp1: [],
-  // f2: [],
-  // yl: [],
-  // gc1: [],
-  // cfxd: [],
-  // zn: [],
-  // 'on-tp': [],
+  f1: ['海洋竹南'], // capacityMw 128 — exact match to Formosa 1's 128 MW
+  tp1: ['離岸一期'], // capacityMw 109.2 vs announced 110 MW
+  f2: ['海能風'], // capacityMw 376 — exact match to Formosa 2's 376 MW
+  yl: ['允湖', '允西'], // 320 + 320 = 640 — exact match to Yunlin's 640 MW
+  gc1: ['沃一風', '沃二風'], // 605.2 + 294.8 = 900 — exact match to 大彰化一階段's 900 MW
+  cfxd: ['芳一風', '芳二風'], // 96 + 499.2 = 595.2 vs announced 600 MW (彰芳一/二期, CFXD)
+  zn: ['中能風'], // capacityMw 294.5 vs announced 300 MW
+  // 'on-tp' deliberately left unmapped: genary lists several small onshore units (觀園/
+  // 台中港/王功/彰工/雲麥/四湖/苗栗大鵬/其它台電自有 among others) but our on-tp entry is
+  // itself a rough, estimated aggregate of "Taipower-owned west-coast onshore wind" and it's
+  // not clear from names alone which onshore rows are Taipower-owned vs. privately operated
+  // (whose site names follow similar patterns) — needs confirmation before wiring up.
 };
+
+// Rows whose name is a subtotal/summary line for the group (e.g. "小計(註5)"), not an actual
+// generating unit. Confirmed live: this row's outputMw/capacityMw exactly equal the sum of
+// every real unit row above it in the same group — including it would silently double the
+// group's total.
+const SUBTOTAL_MARKERS = ['小計', '合計', '總計'];
 
 function stripTags(html) {
   return String(html ?? '').replace(/<[^>]*>/g, '').trim();
@@ -54,6 +64,7 @@ function parseUnits(aaData) {
     if (headerText) currentGroup = headerText;
     const name = String(row[2] ?? '').trim();
     if (!name) continue;
+    if (SUBTOTAL_MARKERS.some((marker) => name.includes(marker))) continue;
     const outputMw = parseFloat(row[4]);
     if (Number.isNaN(outputMw)) continue;
     units.push({ group: currentGroup, name, outputMw, capacityMw: parseFloat(row[3]) });
