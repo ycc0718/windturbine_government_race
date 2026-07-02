@@ -579,9 +579,24 @@ function __init(){
   var active=null;
 
   var back=document.getElementById('fmodalBack'), modal=document.getElementById('fmodal');
+  function fmtTs(ts){
+    var d=new Date(ts);
+    function pad(n){return (n<10?'0':'')+n;}
+    return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes());
+  }
   function liveBlockHTML(f){
     if(!f.liveEligible){
       return '<div class="mlive"><div><div class="lu">即時發電量</div><div class="lv unavailable">台電未單獨列出此機組</div></div></div>';
+    }
+    // Prefer the trend chart's own last point (when history is available) so the headline
+    // number always matches what the chart shows — /api/wind-total and /api/energy-history
+    // each have their own independent ~10-minute freshness clock (one an in-memory cache,
+    // the other a Redis debounce), so picking whichever happened to resolve last could show
+    // a number that doesn't match the chart's rightmost point.
+    var lastPoint=lastHistoryPoints.length?lastHistoryPoints[lastHistoryPoints.length-1]:null;
+    var histVal=lastPoint&&lastPoint.farms&&typeof lastPoint.farms[f.id]==='number'?lastPoint.farms[f.id]:null;
+    if(histVal!==null){
+      return '<div class="mlive"><div><div class="lu">即時發電量</div><div><span class="lv">'+histVal.toFixed(0)+'</span> <span class="lu">MW</span></div></div><div class="note">台灣電力公司 · '+fmtTs(lastPoint.ts)+'</div></div>';
     }
     var live=FARM_LIVE[f.id];
     if(live && typeof live.mw==='number'){
@@ -628,9 +643,20 @@ function __init(){
     if(pctEl)pctEl.textContent=(payload.wind_total_mw/NATIONAL_WIND_CAPACITY_MW*100).toFixed(0)+'%';
     if(tagEl)tagEl.textContent='台灣電力公司 · '+(payload.datetime||'')+' 更新（每 10 分鐘）';
   }
+  // Swaps just the modal's .mlive block in place, instead of rebuilding the whole modal
+  // (openModal()) — a full rebuild would tear down and recreate #m-trend, discarding the
+  // chart instance that's reused across refreshes for smooth point-to-point animation.
+  function refreshModalLive(){
+    if(!active || !modal) return;
+    var liveEl=modal.querySelector('.mlive');
+    if(!liveEl) return;
+    var wrap=document.createElement('div');
+    wrap.innerHTML=liveBlockHTML(active);
+    if(wrap.firstChild) liveEl.replaceWith(wrap.firstChild);
+  }
   function applyFarmLive(farms){
     FARM_LIVE=farms||{};
-    if(active && active.liveEligible && back && back.classList.contains('on')) openModal(active.id); // refresh open modal in place
+    if(active && active.liveEligible && back && back.classList.contains('on')) refreshModalLive();
   }
   function fetchWind(){
     setLiveState('loading');
@@ -816,7 +842,10 @@ function __init(){
       var totals=result&&result.totalsMWh,solarTotalEl=document.getElementById('compareSolarTotal'),windTotalEl=document.getElementById('compareWindTotal');
       if(solarTotalEl)solarTotalEl.textContent=fmtEnergy(totals&&totals.solar);
       if(windTotalEl)windTotalEl.textContent=fmtEnergy(totals&&totals.wind);
-      if(curModalFarmId&&back&&back.classList.contains('on'))renderModalChart();
+      // Refresh the live number (now sourced from this same history) and the chart in place,
+      // without a full openModal() rebuild — that would tear down and recreate the chart
+      // instance, losing the smooth point-to-point transition on every 10-minute refresh.
+      if(active&&active.liveEligible&&back&&back.classList.contains('on')){refreshModalLive();renderModalChart();}
     }).catch(function(){ /* supplementary chart only; the main live number already has its own error state */ });
   }
   fetchEnergyHistory();
