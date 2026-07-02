@@ -21,11 +21,22 @@ const WINDOW_MS = 65 * 60 * 1000; // serve up to ~65 minutes of history (a littl
 let client = null;
 let clientChecked = false;
 
+// Vercel's Upstash-for-Redis marketplace integration sometimes prefixes its injected env vars
+// with the store's own generated name instead of using the bare KV_REST_API_URL /
+// KV_REST_API_TOKEN (e.g. "KV_REST_API_URL_KV_REST_API_URL"), so look for an exact match
+// first and fall back to any env var name that ends with the expected suffix.
+function findEnv(varName) {
+  if (process.env[varName]) return process.env[varName];
+  const suffix = '_' + varName;
+  const key = Object.keys(process.env).find((k) => k.endsWith(suffix));
+  return key ? process.env[key] : undefined;
+}
+
 function getClient() {
   if (clientChecked) return client;
   clientChecked = true;
-  const url = process.env.KV_REST_API_URL;
-  const token = process.env.KV_REST_API_TOKEN;
+  const url = findEnv('KV_REST_API_URL');
+  const token = findEnv('KV_REST_API_TOKEN');
   client = url && token ? new Redis({ url, token }) : null;
   return client;
 }
