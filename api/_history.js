@@ -14,6 +14,8 @@ const { Redis } = require('@upstash/redis');
 
 const HISTORY_KEY = 'energy_history_v1';
 const LAST_SAMPLE_KEY = 'energy_history_last_ts_v1';
+const WRITE_LOCK_KEY = 'energy_history_write_lock_v1';
+const WRITE_LOCK_TTL_MS = 30 * 1000; // just long enough for one LPUSH+LTRIM+SET round trip
 const MAX_ENTRIES = 6; // fixed-size ring buffer: newest sample pushes the oldest out
 const MIN_SAMPLE_INTERVAL_MS = 9 * 60 * 1000; // just under 10 min so a slot isn't missed to jitter
 // Sanity cap only — not the primary windowing mechanism. Retention is now count-based
@@ -51,35 +53,50 @@ function getClient() {
 // single live check can show whether this exact call wrote a sample, was debounced, or failed —
 // instead of having to poll twice, 9+ minutes apart, to infer what happened.
 //
-// The "should I sample" check must be a single atomic operation, not a separate GET-then-SET —
-// two concurrent requests (e.g. a page firing two near-simultaneous polls) can otherwise both
-// read the same stale LAST_SAMPLE_KEY, both decide "yes, sample", and both push near-duplicate
-// entries a few milliseconds apart. SET ... NX PX is atomic on Redis's side: only the first of
-// any concurrent callers within the debounce window actually acquires it.
+// Earlier version used a single SET ... NX PX <9 min> as both the debounce decision AND the
+// concurrency lock. In production that lock was observed staying "acquired" for over two
+// hours straight — every request reported 'debounced' long after the 9-minute PX should have
+// expired it, freezing the chart with no further diagnosis possible (whatever caused the TTL
+// to not take effect, it silently defeated both the original design and the later fix that
+// only released the lock on a *thrown* write error). To make this debuggable and self-healing
+// regardless of that mystery, the debounce decision is now a plain read-and-compare against a
+// timestamp value we fully control (no reliance on Redis-side expiry for the business logic),
+// and Redis TTL is only used for a short-lived (30s) write lock that merely stops two
+// concurrent requests from double-writing — if *that* somehow ever got stuck too, it can only
+// block sampling for 30 seconds, not hours.
 async function maybeSampleHistory(snapshot) {
   const redis = getClient();
   if (!redis) return 'no-client';
   const now = Date.now();
+  let lastSampleRaw;
+  try {
+    lastSampleRaw = await redis.get(LAST_SAMPLE_KEY);
+  } catch (err) {
+    console.error('history sample: reading last-sample timestamp failed (non-fatal):', err);
+    return 'error:read:' + String((err && err.message) || err);
+  }
+  const lastSampleTs = typeof lastSampleRaw === 'number' ? lastSampleRaw : parseInt(lastSampleRaw, 10);
+  if (Number.isFinite(lastSampleTs) && now - lastSampleTs < MIN_SAMPLE_INTERVAL_MS) {
+    return 'debounced';
+  }
   let acquired;
   try {
-    acquired = await redis.set(LAST_SAMPLE_KEY, String(now), { nx: true, px: MIN_SAMPLE_INTERVAL_MS });
+    acquired = await redis.set(WRITE_LOCK_KEY, String(now), { nx: true, px: WRITE_LOCK_TTL_MS });
   } catch (err) {
-    console.error('history sample lock failed (non-fatal):', err);
-    return 'error:' + String((err && err.message) || err);
+    console.error('history sample: write-lock failed (non-fatal):', err);
+    return 'error:lock:' + String((err && err.message) || err);
   }
-  if (!acquired) return 'debounced'; // another request already claimed this window
+  if (!acquired) return 'debounced'; // another request is writing this exact sample right now
   try {
     await redis.lpush(HISTORY_KEY, JSON.stringify({ ts: now, ...snapshot }));
     await redis.ltrim(HISTORY_KEY, 0, MAX_ENTRIES - 1);
+    await redis.set(LAST_SAMPLE_KEY, String(now));
     return 'written';
   } catch (err) {
     console.error('history sample write failed (non-fatal):', err);
-    // The debounce lock was already acquired above, but the actual write below failed — leaving
-    // the lock in place would make every request for the next 9 minutes report "debounced" even
-    // though nothing was ever written, looking exactly like a stuck/frozen chart. Release it so
-    // the next request can retry immediately instead of waiting out a lock earned by a no-op.
-    try { await redis.del(LAST_SAMPLE_KEY); } catch (delErr) { console.error('history sample lock release failed:', delErr); }
-    return 'error:' + String((err && err.message) || err);
+    return 'error:write:' + String((err && err.message) || err);
+  } finally {
+    try { await redis.del(WRITE_LOCK_KEY); } catch (delErr) { console.error('history sample: write-lock release failed:', delErr); }
   }
 }
 
