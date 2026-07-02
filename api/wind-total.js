@@ -92,7 +92,15 @@ async function fetchFromTaipower() {
     }
     const rows = Array.isArray(data) ? data : (data.records || data.aaData || []);
     const windTotalMw = sumWindOutput(rows);
-    if (windTotalMw === null) throw new Error('no wind rows in genary feed (' + rows.length + ' rows total)');
+    if (windTotalMw === null) {
+      // Field-name assumptions (FUEL_TYPE/UNIT_NAME) didn't match anything — surface the
+      // actual shape of one row so the mapping can be fixed for real instead of guessed again.
+      const sampleRow = rows[0] ? JSON.stringify(rows[0]) : '(no rows at all)';
+      const topLevelKeys = data && !Array.isArray(data) ? Object.keys(data).join(', ') : '(top-level was an array)';
+      throw new Error(
+        'no wind rows matched (' + rows.length + ' rows total). top-level keys: [' + topLevelKeys + ']. sample row: ' + sampleRow
+      );
+    }
 
     const withDatetime = rows.find((row) => row.DATETIME || row.datetime);
     return {

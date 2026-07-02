@@ -522,38 +522,46 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
 
 <script>
 (function(){
-  if (typeof gsap === 'undefined') { console.warn('GSAP failed to load from CDN; page runs without motion.'); return; }
-  gsap.registerPlugin(ScrollTrigger);
-  var hasSplitText = typeof SplitText !== 'undefined';
-  if (hasSplitText) gsap.registerPlugin(SplitText);
-  else console.warn('GSAP SplitText failed to load from CDN; hero headline falls back to a simple fade.');
+  if (typeof gsap === 'undefined') { console.warn('[GSAP] failed to load from CDN; page runs without motion.'); return; }
+  console.log('[GSAP] loaded, version', gsap.version, '— ScrollTrigger:', typeof ScrollTrigger !== 'undefined', 'SplitText:', typeof SplitText !== 'undefined');
 
   // Run each animation module independently: if one throws (e.g. a plugin didn't load),
   // the rest of the page's motion still works instead of all of it silently dying.
-  function safe(label, fn){ try { fn(); } catch (err) { console.warn('GSAP module "' + label + '" failed:', err); } }
+  function safe(label, fn){ try { fn(); console.log('[GSAP] module "' + label + '" set up OK'); } catch (err) { console.warn('[GSAP] module "' + label + '" failed:', err); } }
+
+  safe('registerPlugin', function(){
+    gsap.registerPlugin(ScrollTrigger);
+  });
+  var hasSplitText = typeof SplitText !== 'undefined';
+  if (hasSplitText) safe('registerPlugin SplitText', function(){ gsap.registerPlugin(SplitText); });
+  else console.warn('[GSAP] SplitText failed to load from CDN; hero headline falls back to a simple fade.');
 
   var nav = document.getElementById('nav'), bar = document.getElementById('progress'), photo = document.getElementById('heroPhoto');
 
   // progress bar + nav background, tied to page scroll via ScrollTrigger (replaces the old manual scroll listener)
-  ScrollTrigger.create({
-    trigger: document.documentElement,
-    start: 'top top',
-    end: 'bottom bottom',
-    onUpdate: function(self){
-      bar.style.width = (self.progress * 100) + '%';
-      if (self.scroll() > 40) nav.classList.add('scrolled'); else nav.classList.remove('scrolled');
-    }
+  safe('progress bar', function(){
+    ScrollTrigger.create({
+      trigger: document.documentElement,
+      start: 'top top',
+      end: 'bottom bottom',
+      onUpdate: function(self){
+        if (bar) bar.style.width = (self.progress * 100) + '%';
+        if (nav) { if (self.scroll() > 40) nav.classList.add('scrolled'); else nav.classList.remove('scrolled'); }
+      }
+    });
   });
 
   var mm = gsap.matchMedia();
 
-  mm.add({
-    reduceMotion: '(prefers-reduced-motion: reduce)',
-    isMobile: '(max-width: 800px)'
-  }, function(context){
-    var reduceMotion = context.conditions.reduceMotion;
-    var isMobile = context.conditions.isMobile;
-    var cleanups = [];
+  safe('matchMedia setup', function(){
+    mm.add({
+      reduceMotion: '(prefers-reduced-motion: reduce)',
+      isMobile: '(max-width: 800px)'
+    }, function(context){
+      console.log('[GSAP] matchMedia callback running, conditions:', context.conditions);
+      var reduceMotion = context.conditions.reduceMotion;
+      var isMobile = context.conditions.isMobile;
+      var cleanups = [];
 
     // hero headline: split into characters and reveal on load; falls back to a plain fade
     // if the SplitText plugin didn't load, so a CDN hiccup on one plugin doesn't lose the effect entirely.
@@ -629,6 +637,7 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     });
 
     return function(){ cleanups.forEach(function(fn){ fn(); }); };
+    });
   });
 })();
 </script>
