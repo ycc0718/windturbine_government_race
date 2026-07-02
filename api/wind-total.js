@@ -35,7 +35,7 @@ async function fetchFromTaipower() {
   // (rather than fire-and-forget) because Vercel's Node runtime can freeze the execution
   // context as soon as the response is sent, which would silently drop an un-awaited write.
   // maybeSampleHistory swallows its own errors, so this can never fail the main response.
-  await maybeSampleHistory({
+  const historySampleStatus = await maybeSampleHistory({
     wind_total_mw: Math.round(windTotalMw * 10) / 10,
     solar_total_mw: solarTotalMw === null ? null : Math.round(solarTotalMw * 10) / 10,
     farms,
@@ -49,6 +49,11 @@ async function fetchFromTaipower() {
     source: SOURCE,
     disclaimer: DISCLAIMER,
     updated_at: new Date().toISOString(),
+    // TODO: temporary diagnostic — 'written' means this exact request just added a history
+    // sample; 'debounced' means one was added too recently (< 9 min ago); 'no-client'/'error:…'
+    // point at a Redis config/connectivity problem. Remove once history sampling is confirmed
+    // working reliably in production.
+    _history_sample: historySampleStatus,
   };
 }
 
@@ -73,7 +78,11 @@ module.exports = async (req, res) => {
 
   const now = Date.now();
   if (cache && now - cache.fetchedAt < CACHE_TTL_MS) {
-    res.status(200).json(cache.payload);
+    // Served from this function instance's own in-memory cache — no fresh fetch happened on
+    // this request, so no history-sampling attempt happened either (that only runs inside
+    // fetchFromTaipower(), below). Overwrite the stale _history_sample from whenever the cache
+    // was originally populated so this diagnostic field always reflects *this* request.
+    res.status(200).json({ ...cache.payload, _history_sample: 'cache-hit' });
     return;
   }
 

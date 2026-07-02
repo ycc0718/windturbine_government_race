@@ -47,6 +47,9 @@ function getClient() {
 }
 
 // Never throws: history is a nice-to-have. A Redis hiccup must not break the main endpoint.
+// Returns a short status string (surfaced as a temporary debug field in /api/wind-total) so a
+// single live check can show whether this exact call wrote a sample, was debounced, or failed —
+// instead of having to poll twice, 9+ minutes apart, to infer what happened.
 //
 // The "should I sample" check must be a single atomic operation, not a separate GET-then-SET —
 // two concurrent requests (e.g. a page firing two near-simultaneous polls) can otherwise both
@@ -55,15 +58,17 @@ function getClient() {
 // any concurrent callers within the debounce window actually acquires it.
 async function maybeSampleHistory(snapshot) {
   const redis = getClient();
-  if (!redis) return;
+  if (!redis) return 'no-client';
   try {
     const now = Date.now();
     const acquired = await redis.set(LAST_SAMPLE_KEY, String(now), { nx: true, px: MIN_SAMPLE_INTERVAL_MS });
-    if (!acquired) return; // another concurrent request already claimed this window
+    if (!acquired) return 'debounced'; // another request already claimed this window
     await redis.lpush(HISTORY_KEY, JSON.stringify({ ts: now, ...snapshot }));
     await redis.ltrim(HISTORY_KEY, 0, MAX_ENTRIES - 1);
+    return 'written';
   } catch (err) {
     console.error('history sample failed (non-fatal):', err);
+    return 'error:' + String((err && err.message) || err);
   }
 }
 
