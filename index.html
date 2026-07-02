@@ -554,9 +554,15 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
   var mm = gsap.matchMedia();
 
   safe('matchMedia setup', function(){
+    // isMobile/isDesktop must be exhaustive (every viewport width matches exactly one) —
+    // gsap.matchMedia()'s named-conditions callback only fires when at least one condition
+    // in the object currently matches. A previous version only had isMobile, so on a normal
+    // desktop with no reduced-motion preference NEITHER condition matched and this whole
+    // callback silently never ran (no errors, but also zero animation).
     mm.add({
       reduceMotion: '(prefers-reduced-motion: reduce)',
-      isMobile: '(max-width: 800px)'
+      isMobile: '(max-width: 800px)',
+      isDesktop: '(min-width: 801px)'
     }, function(context){
       console.log('[GSAP] matchMedia callback running, conditions:', context.conditions);
       var reduceMotion = context.conditions.reduceMotion;
