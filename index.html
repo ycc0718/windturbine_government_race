@@ -413,6 +413,10 @@ svg text:not([font-weight]){font-family:var(--mono);}
         <span class="item"><i style="background:#E0952B"></i>太陽能 此刻 <b id="compareSolarNow">–</b><span>MW</span></span>
         <span class="item"><i style="background:#15619E"></i>風力 此刻 <b id="compareWindNow">–</b><span>MW</span></span>
       </div>
+      <div class="cmp-legend" style="margin-top:6px;">
+        <span class="item"><i style="background:#E0952B"></i>太陽能近 1 小時累積（依採樣點推算）<b id="compareSolarTotal" style="font-size:15px;">資料累積中</b></span>
+        <span class="item"><i style="background:#15619E"></i>風力近 1 小時累積（依採樣點推算）<b id="compareWindTotal" style="font-size:15px;">資料累積中</b></span>
+      </div>
       <div class="sources"><span class="chip"><span class="dot"></span>台灣電力公司 · 每 10 分鐘更新（隨造訪流量取樣，非固定排程）</span></div>
     </div>
   </div>
@@ -477,7 +481,7 @@ function __init(){
     var tlH=(f.tl||[]).map(function(t){return '<div class="tli"><span class="yr">'+t[0]+'</span><span class="ev">'+t[1]+'</span></div>';}).join('');
     modal.innerHTML='<div class="mh"><div class="mstatus" style="color:'+STC[f.status]+'">● '+STL[f.status]+'</div><div class="mname">'+f.name+'</div><div class="mdev">'+f.dev+' · '+f.site+'</div><button class="mclose" aria-label="關閉">×</button></div>'
       +liveBlockHTML(f)
-      +(f.liveEligible?'<div class="mchart"><h4>近 1 小時發電趨勢</h4><svg viewBox="0 0 500 110" id="m-trend" role="img" aria-label="'+f.name+'近一小時即時發電量趨勢"></svg><p class="empty" id="m-trend-empty" style="display:none;">尚無足夠歷史資料，稍後回來看看。</p></div>':'')
+      +(f.liveEligible?'<div class="mchart"><h4>近 1 小時發電趨勢</h4><svg viewBox="0 0 500 110" id="m-trend" role="img" aria-label="'+f.name+'近一小時即時發電量趨勢"></svg><p class="empty" id="m-trend-empty" style="display:none;">尚無足夠歷史資料，稍後回來看看。</p><p class="empty" id="m-trend-total"></p></div>':'')
       +'<div class="specs">'+spH+'</div>'
       +'<div class="moff'+(f.cppa?' cppa':'')+'"><div class="lu">售電對象</div><div class="lv2">'+f.offtake+'</div></div>'
       +(tlH?'<div class="mtl"><h4>開發與營運歷程</h4>'+tlH+'</div>':'')+(f.note?'<div class="mnote">'+f.note+'</div>':'');
@@ -530,38 +534,53 @@ function __init(){
   // same DOM node is reused and animated to its new x/y — that's what makes the chart visibly
   // "move" rather than just redrawing from scratch every 10 minutes.
   var SVGNS='http://www.w3.org/2000/svg';
-  function makeTrendChart(svg,series){
+  // series: [{key,color,get(p)}]. opts.fills (optional): [{seriesKey,type:'baseline',color}] fills
+  // a series down to the chart baseline, or [{type:'between',topKey,bottomKey,color}] fills the
+  // region between two series' own curves (works regardless of which one is momentarily higher).
+  function makeTrendChart(svg,series,opts){
     if(!svg)return null;
-    var vb=svg.viewBox.baseVal,W=vb.width||380,H=vb.height||170,pad={top:14,right:12,bottom:16,left:12};
+    opts=opts||{};
+    var vb=svg.viewBox.baseVal,W=vb.width||380,H=vb.height||170,pad={top:24,right:14,bottom:20,left:14};
+    var fillEls=(opts.fills||[]).map(function(f){
+      var path=document.createElementNS(SVGNS,'path');
+      path.setAttribute('fill',f.color);path.setAttribute('stroke','none');
+      svg.appendChild(path);
+      return path;
+    });
     var groups={};
     series.forEach(function(s){
       var poly=document.createElementNS(SVGNS,'polyline');
-      poly.setAttribute('fill','none');poly.setAttribute('stroke',s.color);poly.setAttribute('stroke-width','2');
+      poly.setAttribute('fill','none');poly.setAttribute('stroke',s.color);poly.setAttribute('stroke-width','2.4');
       poly.setAttribute('stroke-linecap','round');poly.setAttribute('stroke-linejoin','round');
       svg.appendChild(poly);
-      groups[s.key]={poly:poly,circles:{}};
+      groups[s.key]={poly:poly,circles:{},labels:{}};
     });
+    function fmtVal(v){return opts.formatValue?opts.formatValue(v):Math.round(v).toLocaleString();}
     function render(points){
       points=(points||[]).filter(function(p){return p&&typeof p.ts==='number';});
-      if(!points.length)return;
+      if(!points.length)return{totalsMWh:{}};
       var minTs=points[0].ts,maxTs=points[points.length-1].ts,span=Math.max(maxTs-minTs,1);
       function xFor(ts){return points.length===1?(pad.left+(W-pad.left-pad.right)/2):pad.left+(ts-minTs)/span*(W-pad.left-pad.right);}
       var maxVal=0;
       series.forEach(function(s){points.forEach(function(p){var v=s.get(p);if(typeof v==='number'&&v>maxVal)maxVal=v;});});
-      maxVal=Math.max(maxVal*1.2,1);
-      function yFor(v){return H-pad.bottom-(v/maxVal)*(H-pad.top-pad.bottom);}
+      maxVal=Math.max(maxVal*1.3,1);
+      var baselineY=H-pad.bottom;
+      function yFor(v){return baselineY-(v/maxVal)*(H-pad.top-pad.bottom);}
+      var seriesXY={};
       series.forEach(function(s){
-        var g=groups[s.key],seen={},coords=[];
+        var g=groups[s.key],seen={},coords=[],xy=[];
         points.forEach(function(p){
           var v=s.get(p);
           if(typeof v!=='number')return;
           var x=xFor(p.ts),y=yFor(v);
           coords.push(x.toFixed(1)+','+y.toFixed(1));
+          xy.push([x,y,v,p.ts]);
           seen[p.ts]=true;
           var c=g.circles[p.ts];
           if(!c){
             c=document.createElementNS(SVGNS,'circle');
-            c.setAttribute('r','3.4');c.setAttribute('fill',s.color);c.setAttribute('cx',x);c.setAttribute('cy',y);
+            c.setAttribute('r','3.6');c.setAttribute('fill',s.color);c.setAttribute('stroke','#fff');c.setAttribute('stroke-width','1.3');
+            c.setAttribute('cx',x);c.setAttribute('cy',y);
             svg.appendChild(c);
             if(window.gsap)gsap.from(c,{scale:0,transformOrigin:'center',duration:0.4,ease:'back.out(2)'});
             g.circles[p.ts]=c;
@@ -570,17 +589,74 @@ function __init(){
           }else{
             c.setAttribute('cx',x);c.setAttribute('cy',y);
           }
+          var labelY=Math.max(y-9,pad.top-6);
+          var lbl=g.labels[p.ts];
+          if(!lbl){
+            lbl=document.createElementNS(SVGNS,'text');
+            lbl.setAttribute('text-anchor','middle');lbl.setAttribute('font-size','10.5');
+            lbl.setAttribute('font-family','var(--mono)');lbl.setAttribute('fill',s.color);
+            lbl.setAttribute('x',x);lbl.setAttribute('y',labelY);lbl.textContent=fmtVal(v);
+            svg.appendChild(lbl);
+            if(window.gsap)gsap.from(lbl,{autoAlpha:0,duration:0.4});
+            g.labels[p.ts]=lbl;
+          }else{
+            lbl.textContent=fmtVal(v);
+            if(window.gsap)gsap.to(lbl,{attr:{x:x,y:labelY},duration:0.7,ease:'power2.out'});
+            else{lbl.setAttribute('x',x);lbl.setAttribute('y',labelY);}
+          }
         });
-        Object.keys(g.circles).forEach(function(ts){
-          if(seen[ts])return;
-          var el=g.circles[ts];delete g.circles[ts];
-          if(window.gsap)gsap.to(el,{autoAlpha:0,duration:0.3,onComplete:function(){el.remove();}});
-          else el.remove();
+        ['circles','labels'].forEach(function(kind){
+          Object.keys(g[kind]).forEach(function(ts){
+            if(seen[ts])return;
+            var el=g[kind][ts];delete g[kind][ts];
+            if(window.gsap)gsap.to(el,{autoAlpha:0,duration:0.3,onComplete:function(){el.remove();}});
+            else el.remove();
+          });
         });
         g.poly.setAttribute('points',coords.join(' '));
+        seriesXY[s.key]=xy;
       });
+      (opts.fills||[]).forEach(function(f,i){
+        var d='';
+        if(f.type==='baseline'){
+          var xy=seriesXY[f.seriesKey];
+          if(xy&&xy.length){
+            d='M'+xy[0][0].toFixed(1)+','+baselineY.toFixed(1);
+            xy.forEach(function(pt){d+=' L'+pt[0].toFixed(1)+','+pt[1].toFixed(1);});
+            d+=' L'+xy[xy.length-1][0].toFixed(1)+','+baselineY.toFixed(1)+' Z';
+          }
+        }else if(f.type==='between'){
+          var top=seriesXY[f.topKey],bot=seriesXY[f.bottomKey];
+          if(top&&top.length&&bot&&bot.length){
+            d='M'+top[0][0].toFixed(1)+','+top[0][1].toFixed(1);
+            top.forEach(function(pt){d+=' L'+pt[0].toFixed(1)+','+pt[1].toFixed(1);});
+            for(var j=bot.length-1;j>=0;j--){d+=' L'+bot[j][0].toFixed(1)+','+bot[j][1].toFixed(1);}
+            d+=' Z';
+          }
+        }
+        fillEls[i].setAttribute('d',d);
+      });
+      // total energy across the visible window: trapezoidal integration of the MW samples
+      // over their real elapsed time (samples aren't always exactly 10 min apart, since
+      // sampling piggybacks on actual traffic rather than a fixed schedule).
+      var totalsMWh={};
+      series.forEach(function(s){
+        var xy=seriesXY[s.key];
+        if(!xy||xy.length<2){totalsMWh[s.key]=null;return;}
+        var sum=0;
+        for(var k=1;k<xy.length;k++){
+          var dtHours=(xy[k][3]-xy[k-1][3])/3600000;
+          sum+=(xy[k][2]+xy[k-1][2])/2*dtHours;
+        }
+        totalsMWh[s.key]=sum;
+      });
+      return{totalsMWh:totalsMWh};
     }
     return {render:render};
+  }
+  function fmtEnergy(mwh){
+    if(typeof mwh!=='number')return'資料累積中';
+    return Math.round(mwh*1000).toLocaleString()+' 度';
   }
 
   var HISTORY_API='/api/energy-history';
@@ -588,7 +664,10 @@ function __init(){
   var compareChart=makeTrendChart(document.getElementById('compareChart'),[
     {key:'solar',color:'#E0952B',get:function(p){return p.solar_total_mw;}},
     {key:'wind',color:'#15619E',get:function(p){return p.wind_total_mw;}}
-  ]);
+  ],{fills:[
+    {seriesKey:'wind',type:'baseline',color:'rgba(21,97,158,0.20)'},
+    {type:'between',topKey:'solar',bottomKey:'wind',color:'rgba(224,149,43,0.24)'}
+  ]});
   var curModalChart=null,curModalFarmId=null;
   function renderModalChart(){
     var svgEl=document.getElementById('m-trend');
@@ -597,16 +676,18 @@ function __init(){
     // (openModal nulls curModalChart before calling this). Reusing the same instance across
     // the 10-minute auto-refresh lets circles animate to their new position instead of
     // popping in from scratch every time.
-    if(!curModalChart)curModalChart=makeTrendChart(svgEl,[{key:'farm',color:'#15619E',get:function(p){var v=p.farms&&p.farms[curModalFarmId];return typeof v==='number'?v:null;}}]);
-    curModalChart.render(lastHistoryPoints);
+    if(!curModalChart)curModalChart=makeTrendChart(svgEl,[{key:'farm',color:'#15619E',get:function(p){var v=p.farms&&p.farms[curModalFarmId];return typeof v==='number'?v:null;}}],
+      {fills:[{seriesKey:'farm',type:'baseline',color:'rgba(21,97,158,0.20)'}]});
+    var result=curModalChart.render(lastHistoryPoints);
     var hasData=lastHistoryPoints.some(function(p){return p.farms&&typeof p.farms[curModalFarmId]==='number';});
-    var emptyEl=document.getElementById('m-trend-empty');
+    var emptyEl=document.getElementById('m-trend-empty'),totalEl=document.getElementById('m-trend-total');
     if(emptyEl)emptyEl.style.display=hasData?'none':'block';
+    if(totalEl)totalEl.textContent=hasData?'近 1 小時累積發電量（依採樣點推算）：'+fmtEnergy(result&&result.totalsMWh&&result.totalsMWh.farm):'';
   }
   function fetchEnergyHistory(){
     fetch(HISTORY_API,{cache:'no-store'}).then(function(r){return r.json();}).then(function(d){
       lastHistoryPoints=(d&&d.points)||[];
-      if(compareChart)compareChart.render(lastHistoryPoints);
+      var result=compareChart?compareChart.render(lastHistoryPoints):null;
       var subEl=document.getElementById('compareSub');
       if(subEl){
         if(!lastHistoryPoints.length)subEl.textContent=(d&&d.configured===false)?'尚未啟用歷史資料儲存':'歷史資料累積中，稍後回來看看';
@@ -618,6 +699,9 @@ function __init(){
         if(solarNow)solarNow.textContent=typeof last.solar_total_mw==='number'?last.solar_total_mw.toFixed(0):'–';
         if(windNow)windNow.textContent=typeof last.wind_total_mw==='number'?last.wind_total_mw.toFixed(0):'–';
       }
+      var totals=result&&result.totalsMWh,solarTotalEl=document.getElementById('compareSolarTotal'),windTotalEl=document.getElementById('compareWindTotal');
+      if(solarTotalEl)solarTotalEl.textContent=fmtEnergy(totals&&totals.solar);
+      if(windTotalEl)windTotalEl.textContent=fmtEnergy(totals&&totals.wind);
       if(curModalFarmId&&back&&back.classList.contains('on'))renderModalChart();
     }).catch(function(){ /* supplementary chart only; the main live number already has its own error state */ });
   }
