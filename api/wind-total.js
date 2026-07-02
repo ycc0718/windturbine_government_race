@@ -1,22 +1,29 @@
 // Vercel serverless function: proxies Taipower's real-time unit generation feed
 // (經濟部台灣電力公司「各機組發電量即時資訊」, data.gov.tw dataset 8931) so the
-// browser can read it without hitting Taipower's CORS restriction. Only wind rows
-// are summed here — genary reports one merged national wind total (onshore +
-// offshore, Taipower-owned + purchased); it is not broken out per wind farm.
+// browser can read it without hitting Taipower's CORS restriction.
+//
+// The feed's `aaData` is a flat array of position-indexed rows in TWO shapes:
+//  - group header row:  [0] = "<A NAME='xxx'></A><b>燃料類別</b>", rest blank
+//                        e.g. ["<A NAME='lng'></A><b>燃氣(LNG)</b>","","","","","","",""]
+//  - unit detail row:    [0] blank, [2] = unit name, [3] = capacity (MW),
+//                        [4] = current output (MW), [5] = utilization %
+//                        e.g. ["","","大潭CC#1","742.7","571.7","76.976%"," ",""]
+// A detail row belongs to whichever group header row most recently preceded it in the
+// array — confirmed from a live sample response (2026-07) rather than guessed.
 const TAIPOWER_URL = 'https://www.taipower.com.tw/d006/loadGraph/loadGraph/data/genary.json';
 const SOURCE = '台灣電力公司';
 const DISCLAIMER = '數值由台電調度即時系統取得，可能因系統維護、傳輸等因素與實際值有些許誤差，以台電正式公佈為準。';
 const CACHE_TTL_MS = 10 * 60 * 1000; // 台電 genary 資料每 10 分鐘更新一次
 const FETCH_TIMEOUT_MS = 8000;
+const WIND_GROUP_TEXT = '風力';
 
 let cache = null; // { payload, fetchedAt }
 
-// Maps our farm ids to the exact UNIT_NAME (or unit_name) strings Taipower's genary feed
-// uses for that project's generating unit(s). Only fill in an entry once you've confirmed
-// the real field value from a live genary.json response — do NOT guess a name here, a
-// mismatched entry would attribute the wrong farm's output to another farm's card, which
-// is worse than showing "no data yet".
-// Example once confirmed: f1: ['海洋風電'] — matched by substring, case-sensitive.
+// Maps our farm ids to the exact generating-unit name substrings Taipower's genary feed
+// uses (column [2] of a detail row) for that project. Only fill in an entry once you've
+// confirmed the real value from a live response — a mismatched entry would attribute the
+// wrong farm's output to another farm's card, which is worse than showing "no data yet".
+// Example once confirmed: f1: ['海洋'] — matched by substring.
 const FARM_UNIT_NAMES = {
   // f1: [],
   // tp1: [],
@@ -28,42 +35,44 @@ const FARM_UNIT_NAMES = {
   // 'on-tp': [],
 };
 
-function sumWindOutput(rows) {
-  let total = 0;
-  let matched = false;
-  for (const row of rows) {
-    const fuel = String(row.FUEL_TYPE ?? row.fuel_type ?? '');
-    const unit = String(row.UNIT_NAME ?? row.unit_name ?? '');
-    if (fuel.includes('風力') || unit.includes('風力')) {
-      const p = parseFloat(row.P ?? row.p);
-      if (!Number.isNaN(p)) {
-        total += p;
-        matched = true;
-      }
-    }
-  }
-  return matched ? total : null;
+function stripTags(html) {
+  return String(html ?? '').replace(/<[^>]*>/g, '').trim();
 }
 
-function perFarmOutput(rows) {
+// Walks aaData once, tagging every unit detail row with the fuel group it falls under.
+function parseUnits(aaData) {
+  const units = [];
+  let currentGroup = '';
+  for (const row of aaData) {
+    if (!Array.isArray(row)) continue;
+    const headerText = stripTags(row[0]);
+    if (headerText) {
+      currentGroup = headerText;
+      continue;
+    }
+    const name = String(row[2] ?? '').trim();
+    if (!name) continue;
+    const outputMw = parseFloat(row[4]);
+    if (Number.isNaN(outputMw)) continue;
+    units.push({ group: currentGroup, name, outputMw, capacityMw: parseFloat(row[3]) });
+  }
+  return units;
+}
+
+function sumWindOutput(units) {
+  const windUnits = units.filter((u) => u.group.includes(WIND_GROUP_TEXT));
+  if (!windUnits.length) return null;
+  return windUnits.reduce((sum, u) => sum + u.outputMw, 0);
+}
+
+function perFarmOutput(units, datetime) {
   const farms = {};
   for (const [farmId, nameFragments] of Object.entries(FARM_UNIT_NAMES)) {
     if (!nameFragments || nameFragments.length === 0) continue;
-    let mw = 0;
-    let matched = false;
-    for (const row of rows) {
-      const unit = String(row.UNIT_NAME ?? row.unit_name ?? '');
-      if (nameFragments.some((frag) => unit.includes(frag))) {
-        const p = parseFloat(row.P ?? row.p);
-        if (!Number.isNaN(p)) {
-          mw += p;
-          matched = true;
-        }
-      }
-    }
-    if (matched) {
-      const row = rows.find((r) => nameFragments.some((frag) => String(r.UNIT_NAME ?? r.unit_name ?? '').includes(frag)));
-      farms[farmId] = { mw: Math.round(mw * 10) / 10, datetime: (row && (row.DATETIME || row.datetime)) || null };
+    const matches = units.filter((u) => nameFragments.some((frag) => u.name.includes(frag)));
+    if (matches.length) {
+      const mw = matches.reduce((sum, u) => sum + u.outputMw, 0);
+      farms[farmId] = { mw: Math.round(mw * 10) / 10, datetime };
     }
   }
   return farms;
@@ -90,23 +99,26 @@ async function fetchFromTaipower() {
     } catch {
       throw new Error('taipower response was not JSON (first 200 chars: ' + rawText.slice(0, 200) + ')');
     }
-    const rows = Array.isArray(data) ? data : (data.records || data.aaData || []);
-    const windTotalMw = sumWindOutput(rows);
+
+    const aaData = Array.isArray(data) ? data : (data.aaData || data.records || []);
+    const units = parseUnits(aaData);
+    const windTotalMw = sumWindOutput(units);
     if (windTotalMw === null) {
-      // Field-name assumptions (FUEL_TYPE/UNIT_NAME) didn't match anything — surface the
-      // actual shape of one row so the mapping can be fixed for real instead of guessed again.
-      const sampleRow = rows[0] ? JSON.stringify(rows[0]) : '(no rows at all)';
-      const topLevelKeys = data && !Array.isArray(data) ? Object.keys(data).join(', ') : '(top-level was an array)';
+      const groupsFound = [...new Set(units.map((u) => u.group))].join(' | ');
       throw new Error(
-        'no wind rows matched (' + rows.length + ' rows total). top-level keys: [' + topLevelKeys + ']. sample row: ' + sampleRow
+        'no "' + WIND_GROUP_TEXT + '" group in genary feed (' + aaData.length + ' raw rows, ' + units.length +
+        ' unit rows parsed). groups found: [' + groupsFound + ']'
       );
     }
 
-    const withDatetime = rows.find((row) => row.DATETIME || row.datetime);
+    // Taipower's top-level datetime field is keyed by an empty string in this feed
+    // (confirmed from a live sample: Object.keys(data) => ["", "aaData", "SubUnitSet"]).
+    const datetime = typeof data[''] === 'string' && data[''] ? data[''] : null;
+
     return {
       wind_total_mw: Math.round(windTotalMw * 10) / 10,
-      datetime: (withDatetime && (withDatetime.DATETIME || withDatetime.datetime)) || null,
-      farms: perFarmOutput(rows),
+      datetime,
+      farms: perFarmOutput(units, datetime),
       source: SOURCE,
       disclaimer: DISCLAIMER,
       updated_at: new Date().toISOString(),

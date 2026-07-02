@@ -575,12 +575,17 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       var heroH1 = document.querySelector('.hero h1');
       if (!heroH1) return;
       if (hasSplitText) {
-        var split = SplitText.create(heroH1, { type: 'words, chars' });
-        if (reduceMotion) {
-          gsap.set(split.chars, { autoAlpha: 1, y: 0 });
-        } else {
-          gsap.from(split.chars, { autoAlpha: 0, y: 24, stagger: 0.018, duration: 0.7, ease: 'power3.out', delay: 0.15 });
-        }
+        // autoSplit + onSplit: re-splits once the web font actually finishes loading
+        // (Noto Serif TC via Google Fonts), avoiding SplitText's "called before fonts
+        // loaded" warning and mismeasured character widths on the first split.
+        var split = SplitText.create(heroH1, {
+          type: 'words, chars',
+          autoSplit: true,
+          onSplit: function(self){
+            if (reduceMotion) { gsap.set(self.chars, { autoAlpha: 1, y: 0 }); return; }
+            return gsap.from(self.chars, { autoAlpha: 0, y: 24, stagger: 0.018, duration: 0.7, ease: 'power3.out', delay: 0.15 });
+          }
+        });
         cleanups.push(function(){ split.revert(); });
       } else if (!reduceMotion) {
         gsap.from(heroH1, { autoAlpha: 0, y: 24, duration: 0.8, ease: 'power3.out', delay: 0.15 });
