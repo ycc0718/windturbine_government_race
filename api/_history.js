@@ -42,16 +42,21 @@ function getClient() {
 }
 
 // Never throws: history is a nice-to-have. A Redis hiccup must not break the main endpoint.
+//
+// The "should I sample" check must be a single atomic operation, not a separate GET-then-SET —
+// two concurrent requests (e.g. a page firing two near-simultaneous polls) can otherwise both
+// read the same stale LAST_SAMPLE_KEY, both decide "yes, sample", and both push near-duplicate
+// entries a few milliseconds apart. SET ... NX PX is atomic on Redis's side: only the first of
+// any concurrent callers within the debounce window actually acquires it.
 async function maybeSampleHistory(snapshot) {
   const redis = getClient();
   if (!redis) return;
   try {
-    const lastTs = await redis.get(LAST_SAMPLE_KEY);
     const now = Date.now();
-    if (lastTs && now - Number(lastTs) < MIN_SAMPLE_INTERVAL_MS) return;
+    const acquired = await redis.set(LAST_SAMPLE_KEY, String(now), { nx: true, px: MIN_SAMPLE_INTERVAL_MS });
+    if (!acquired) return; // another concurrent request already claimed this window
     await redis.lpush(HISTORY_KEY, JSON.stringify({ ts: now, ...snapshot }));
     await redis.ltrim(HISTORY_KEY, 0, MAX_ENTRIES - 1);
-    await redis.set(LAST_SAMPLE_KEY, String(now));
   } catch (err) {
     console.error('history sample failed (non-fatal):', err);
   }
