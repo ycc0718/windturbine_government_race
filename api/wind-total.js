@@ -80,7 +80,7 @@ function perFarmOutput(units, datetime) {
   return farms;
 }
 
-async function fetchFromTaipower() {
+async function fetchUnitsFromTaipower() {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   try {
@@ -104,34 +104,53 @@ async function fetchFromTaipower() {
 
     const aaData = Array.isArray(data) ? data : (data.aaData || data.records || []);
     const units = parseUnits(aaData);
-    const windTotalMw = sumWindOutput(units);
-    if (windTotalMw === null) {
-      const groupsFound = [...new Set(units.map((u) => u.group))].join(' | ');
-      throw new Error(
-        'no "' + WIND_GROUP_TEXT + '" group in genary feed (' + aaData.length + ' raw rows, ' + units.length +
-        ' unit rows parsed). groups found: [' + groupsFound + ']'
-      );
-    }
-
     // Taipower's top-level datetime field is keyed by an empty string in this feed
     // (confirmed from a live sample: Object.keys(data) => ["", "aaData", "SubUnitSet"]).
     const datetime = typeof data[''] === 'string' && data[''] ? data[''] : null;
-
-    return {
-      wind_total_mw: Math.round(windTotalMw * 10) / 10,
-      datetime,
-      farms: perFarmOutput(units, datetime),
-      source: SOURCE,
-      disclaimer: DISCLAIMER,
-      updated_at: new Date().toISOString(),
-    };
+    return { units, datetime, rawRowCount: aaData.length };
   } finally {
     clearTimeout(timeout);
   }
 }
 
+async function fetchFromTaipower() {
+  const { units, datetime, rawRowCount } = await fetchUnitsFromTaipower();
+  const windTotalMw = sumWindOutput(units);
+  if (windTotalMw === null) {
+    const groupsFound = [...new Set(units.map((u) => u.group))].join(' | ');
+    throw new Error(
+      'no "' + WIND_GROUP_TEXT + '" group in genary feed (' + rawRowCount + ' raw rows, ' + units.length +
+      ' unit rows parsed). groups found: [' + groupsFound + ']'
+    );
+  }
+  return {
+    wind_total_mw: Math.round(windTotalMw * 10) / 10,
+    datetime,
+    farms: perFarmOutput(units, datetime),
+    source: SOURCE,
+    disclaimer: DISCLAIMER,
+    updated_at: new Date().toISOString(),
+  };
+}
+
 module.exports = async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
+
+  // Temporary diagnostic mode (?debug=wind): lists every unit row currently tagged under the
+  // "風力" group, straight from a live fetch, so the FARM_UNIT_NAMES mapping above can be
+  // filled in with real names instead of guessed ones. Remove this branch once that's done.
+  if (req.query && req.query.debug === 'wind') {
+    try {
+      const { units, datetime, rawRowCount } = await fetchUnitsFromTaipower();
+      const windUnits = units.filter((u) => u.group.includes(WIND_GROUP_TEXT));
+      const groupsFound = [...new Set(units.map((u) => u.group))];
+      res.status(200).json({ datetime, rawRowCount, unitRowsParsed: units.length, groupsFound, windUnits });
+    } catch (err) {
+      res.status(503).json({ error: String((err && err.message) || err) });
+    }
+    return;
+  }
+
   res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=600, stale-while-revalidate=60');
 
   const now = Date.now();
