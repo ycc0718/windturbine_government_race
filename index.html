@@ -390,6 +390,34 @@ svg text:not([font-weight]){font-family:var(--mono);}
   </div>
 </section>
 
+<style>
+.cmp-svg{display:block;width:100%;height:auto;margin-top:6px;}
+.cmp-legend{display:flex;gap:22px;flex-wrap:wrap;margin-top:14px;}
+.cmp-legend .item{display:flex;align-items:baseline;gap:8px;font-family:var(--mono);font-size:13px;color:var(--ink-soft);}
+.cmp-legend .item i{width:10px;height:10px;border-radius:50%;display:inline-block;}
+.cmp-legend .item b{font-family:var(--serif);font-size:22px;color:var(--ink);font-weight:700;}
+.mchart{margin:20px 28px 0;}
+.mchart h4{font-family:var(--mono);font-size:12px;color:var(--ink-dim);margin:0 0 10px;font-weight:500;}
+.mchart svg{display:block;width:100%;height:auto;}
+.mchart .empty{font-size:12.5px;color:var(--ink-dim);}
+</style>
+<section class="live" id="compare" style="padding-top:70px;">
+  <div class="wrap">
+    <p class="eyebrow reveal">太陽能與風力，怎麼互補</p>
+    <h2 class="reveal">即時發電量對比</h2>
+    <div class="panel reveal" style="margin-top:30px;max-width:820px;">
+      <div class="ct">全台太陽能 vs 風力 即時發電量</div>
+      <div class="cs" id="compareSub">資料載入中…</div>
+      <svg class="cmp-svg" id="compareChart" viewBox="0 0 380 190" role="img" aria-label="太陽能與風力即時發電量近一小時趨勢折線圖"></svg>
+      <div class="cmp-legend">
+        <span class="item"><i style="background:#E0952B"></i>太陽能 此刻 <b id="compareSolarNow">–</b><span>MW</span></span>
+        <span class="item"><i style="background:#15619E"></i>風力 此刻 <b id="compareWindNow">–</b><span>MW</span></span>
+      </div>
+      <div class="sources"><span class="chip"><span class="dot"></span>台灣電力公司 · 每 10 分鐘更新（隨造訪流量取樣，非固定排程）</span></div>
+    </div>
+  </div>
+</section>
+
 <script>
 (function(){
 function __init(){
@@ -449,12 +477,16 @@ function __init(){
     var tlH=(f.tl||[]).map(function(t){return '<div class="tli"><span class="yr">'+t[0]+'</span><span class="ev">'+t[1]+'</span></div>';}).join('');
     modal.innerHTML='<div class="mh"><div class="mstatus" style="color:'+STC[f.status]+'">● '+STL[f.status]+'</div><div class="mname">'+f.name+'</div><div class="mdev">'+f.dev+' · '+f.site+'</div><button class="mclose" aria-label="關閉">×</button></div>'
       +liveBlockHTML(f)
+      +(f.liveEligible?'<div class="mchart"><h4>近 1 小時發電趨勢</h4><svg viewBox="0 0 500 110" id="m-trend" role="img" aria-label="'+f.name+'近一小時即時發電量趨勢"></svg><p class="empty" id="m-trend-empty" style="display:none;">尚無足夠歷史資料，稍後回來看看。</p></div>':'')
       +'<div class="specs">'+spH+'</div>'
       +'<div class="moff'+(f.cppa?' cppa':'')+'"><div class="lu">售電對象</div><div class="lv2">'+f.offtake+'</div></div>'
       +(tlH?'<div class="mtl"><h4>開發與營運歷程</h4>'+tlH+'</div>':'')+(f.note?'<div class="mnote">'+f.note+'</div>':'');
     modal.querySelector('.mclose').addEventListener('click',closeModal);
+    curModalFarmId=f.liveEligible?f.id:null;
+    curModalChart=null; // new modal = new #m-trend svg element; force renderModalChart to bind fresh
+    if(curModalFarmId)renderModalChart();
     back.classList.add('on');modal.classList.add('on');}
-  function closeModal(){active=null;if(back)back.classList.remove('on');if(modal)modal.classList.remove('on');}
+  function closeModal(){active=null;curModalFarmId=null;curModalChart=null;if(back)back.classList.remove('on');if(modal)modal.classList.remove('on');}
   if(back)back.addEventListener('click',closeModal);
 
   var overlay=document.getElementById('explore'), lmap=null;
@@ -490,6 +522,107 @@ function __init(){
   }
   fetchWind();
   setInterval(fetchWind,10*60*1000);
+
+  // ---- trend charts (太陽能/風力 comparison + per-farm history), fed by /api/energy-history ----
+  // Each history point is an immutable past snapshot with its own timestamp; between polls a
+  // point's own value never changes, only its x-position shifts as the rolling time window
+  // moves forward, and new points appear on the right. Circles are keyed by timestamp so the
+  // same DOM node is reused and animated to its new x/y — that's what makes the chart visibly
+  // "move" rather than just redrawing from scratch every 10 minutes.
+  var SVGNS='http://www.w3.org/2000/svg';
+  function makeTrendChart(svg,series){
+    if(!svg)return null;
+    var vb=svg.viewBox.baseVal,W=vb.width||380,H=vb.height||170,pad={top:14,right:12,bottom:16,left:12};
+    var groups={};
+    series.forEach(function(s){
+      var poly=document.createElementNS(SVGNS,'polyline');
+      poly.setAttribute('fill','none');poly.setAttribute('stroke',s.color);poly.setAttribute('stroke-width','2');
+      poly.setAttribute('stroke-linecap','round');poly.setAttribute('stroke-linejoin','round');
+      svg.appendChild(poly);
+      groups[s.key]={poly:poly,circles:{}};
+    });
+    function render(points){
+      points=(points||[]).filter(function(p){return p&&typeof p.ts==='number';});
+      if(!points.length)return;
+      var minTs=points[0].ts,maxTs=points[points.length-1].ts,span=Math.max(maxTs-minTs,1);
+      function xFor(ts){return points.length===1?(pad.left+(W-pad.left-pad.right)/2):pad.left+(ts-minTs)/span*(W-pad.left-pad.right);}
+      var maxVal=0;
+      series.forEach(function(s){points.forEach(function(p){var v=s.get(p);if(typeof v==='number'&&v>maxVal)maxVal=v;});});
+      maxVal=Math.max(maxVal*1.2,1);
+      function yFor(v){return H-pad.bottom-(v/maxVal)*(H-pad.top-pad.bottom);}
+      series.forEach(function(s){
+        var g=groups[s.key],seen={},coords=[];
+        points.forEach(function(p){
+          var v=s.get(p);
+          if(typeof v!=='number')return;
+          var x=xFor(p.ts),y=yFor(v);
+          coords.push(x.toFixed(1)+','+y.toFixed(1));
+          seen[p.ts]=true;
+          var c=g.circles[p.ts];
+          if(!c){
+            c=document.createElementNS(SVGNS,'circle');
+            c.setAttribute('r','3.4');c.setAttribute('fill',s.color);c.setAttribute('cx',x);c.setAttribute('cy',y);
+            svg.appendChild(c);
+            if(window.gsap)gsap.from(c,{scale:0,transformOrigin:'center',duration:0.4,ease:'back.out(2)'});
+            g.circles[p.ts]=c;
+          }else if(window.gsap){
+            gsap.to(c,{attr:{cx:x,cy:y},duration:0.7,ease:'power2.out'});
+          }else{
+            c.setAttribute('cx',x);c.setAttribute('cy',y);
+          }
+        });
+        Object.keys(g.circles).forEach(function(ts){
+          if(seen[ts])return;
+          var el=g.circles[ts];delete g.circles[ts];
+          if(window.gsap)gsap.to(el,{autoAlpha:0,duration:0.3,onComplete:function(){el.remove();}});
+          else el.remove();
+        });
+        g.poly.setAttribute('points',coords.join(' '));
+      });
+    }
+    return {render:render};
+  }
+
+  var HISTORY_API='/api/energy-history';
+  var lastHistoryPoints=[];
+  var compareChart=makeTrendChart(document.getElementById('compareChart'),[
+    {key:'solar',color:'#E0952B',get:function(p){return p.solar_total_mw;}},
+    {key:'wind',color:'#15619E',get:function(p){return p.wind_total_mw;}}
+  ]);
+  var curModalChart=null,curModalFarmId=null;
+  function renderModalChart(){
+    var svgEl=document.getElementById('m-trend');
+    if(!svgEl||!curModalFarmId)return;
+    // Only build a fresh chart instance if one isn't already bound to this modal's svg
+    // (openModal nulls curModalChart before calling this). Reusing the same instance across
+    // the 10-minute auto-refresh lets circles animate to their new position instead of
+    // popping in from scratch every time.
+    if(!curModalChart)curModalChart=makeTrendChart(svgEl,[{key:'farm',color:'#15619E',get:function(p){var v=p.farms&&p.farms[curModalFarmId];return typeof v==='number'?v:null;}}]);
+    curModalChart.render(lastHistoryPoints);
+    var hasData=lastHistoryPoints.some(function(p){return p.farms&&typeof p.farms[curModalFarmId]==='number';});
+    var emptyEl=document.getElementById('m-trend-empty');
+    if(emptyEl)emptyEl.style.display=hasData?'none':'block';
+  }
+  function fetchEnergyHistory(){
+    fetch(HISTORY_API,{cache:'no-store'}).then(function(r){return r.json();}).then(function(d){
+      lastHistoryPoints=(d&&d.points)||[];
+      if(compareChart)compareChart.render(lastHistoryPoints);
+      var subEl=document.getElementById('compareSub');
+      if(subEl){
+        if(!lastHistoryPoints.length)subEl.textContent=(d&&d.configured===false)?'尚未啟用歷史資料儲存':'歷史資料累積中，稍後回來看看';
+        else subEl.textContent='近 '+lastHistoryPoints.length+' 筆採樣 · 每 10 分鐘更新（隨造訪流量取樣，非固定排程）';
+      }
+      var last=lastHistoryPoints[lastHistoryPoints.length-1];
+      var solarNow=document.getElementById('compareSolarNow'),windNow=document.getElementById('compareWindNow');
+      if(last){
+        if(solarNow)solarNow.textContent=typeof last.solar_total_mw==='number'?last.solar_total_mw.toFixed(0):'–';
+        if(windNow)windNow.textContent=typeof last.wind_total_mw==='number'?last.wind_total_mw.toFixed(0):'–';
+      }
+      if(curModalFarmId&&back&&back.classList.contains('on'))renderModalChart();
+    }).catch(function(){ /* supplementary chart only; the main live number already has its own error state */ });
+  }
+  fetchEnergyHistory();
+  setInterval(fetchEnergyHistory,10*60*1000);
 }
 if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',__init);}else{__init();}
 })();
