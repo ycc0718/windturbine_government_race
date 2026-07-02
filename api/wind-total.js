@@ -73,12 +73,26 @@ async function fetchFromTaipower() {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   try {
-    const r = await fetch(TAIPOWER_URL, { signal: controller.signal });
+    const r = await fetch(TAIPOWER_URL, {
+      signal: controller.signal,
+      headers: {
+        // Some Taiwan gov/utility sites reject requests with no browser-like UA/Accept.
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36',
+        Accept: 'application/json, text/plain, */*',
+        Referer: 'https://www.taipower.com.tw/',
+      },
+    });
     if (!r.ok) throw new Error('taipower http ' + r.status);
-    const data = await r.json();
+    const rawText = await r.text();
+    let data;
+    try {
+      data = JSON.parse(rawText);
+    } catch {
+      throw new Error('taipower response was not JSON (first 200 chars: ' + rawText.slice(0, 200) + ')');
+    }
     const rows = Array.isArray(data) ? data : (data.records || data.aaData || []);
     const windTotalMw = sumWindOutput(rows);
-    if (windTotalMw === null) throw new Error('no wind rows in genary feed');
+    if (windTotalMw === null) throw new Error('no wind rows in genary feed (' + rows.length + ' rows total)');
 
     const withDatetime = rows.find((row) => row.DATETIME || row.datetime);
     return {
@@ -109,6 +123,7 @@ module.exports = async (req, res) => {
     cache = { payload, fetchedAt: now };
     res.status(200).json(payload);
   } catch (err) {
+    console.error('wind-total fetch failed:', err);
     if (cache) {
       res.status(200).json({ ...cache.payload, stale: true });
       return;
@@ -116,6 +131,7 @@ module.exports = async (req, res) => {
     res.status(503).json({
       error: 'unavailable',
       message: '暫時無法取得，稍後更新',
+      debug: String((err && err.message) || err), // TODO: remove once the 503 root cause is confirmed fixed
       source: SOURCE,
       disclaimer: DISCLAIMER,
     });
