@@ -610,7 +610,7 @@ function __init(){
     var tlH=(f.tl||[]).map(function(t){return '<div class="tli"><span class="yr">'+t[0]+'</span><span class="ev">'+t[1]+'</span></div>';}).join('');
     modal.innerHTML='<div class="mh"><div class="mstatus" style="color:'+STC[f.status]+'">● '+STL[f.status]+'</div><div class="mname">'+f.name+'</div><div class="mdev">'+f.dev+' · '+f.site+'</div><button class="mclose" aria-label="關閉">×</button></div>'
       +liveBlockHTML(f)
-      +(f.liveEligible?'<div class="mchart"><h4>近期發電趨勢（最近 6 筆採樣）</h4><svg viewBox="0 0 500 110" id="m-trend" role="img" aria-label="'+f.name+'近期即時發電量趨勢，最近6筆採樣"></svg><p class="empty" id="m-trend-empty" style="display:none;">尚無足夠歷史資料，稍後回來看看。</p><p class="empty" id="m-trend-total"></p></div>':'')
+      +(f.liveEligible?'<div class="mchart"><h4>近期發電趨勢（最近 6 筆採樣）</h4><svg viewBox="0 0 500 140" id="m-trend" role="img" aria-label="'+f.name+'近期即時發電量趨勢，最近6筆採樣"></svg><p class="empty" id="m-trend-empty" style="display:none;">尚無足夠歷史資料，稍後回來看看。</p><p class="empty" id="m-trend-total"></p></div>':'')
       +'<div class="specs">'+spH+'</div>'
       +'<div class="moff'+(f.cppa?' cppa':'')+'"><div class="lu">售電對象</div><div class="lv2">'+f.offtake+'</div></div>'
       +(tlH?'<div class="mtl"><h4>開發與營運歷程</h4>'+tlH+'</div>':'')+(f.note?'<div class="mnote">'+f.note+'</div>':'');
@@ -677,17 +677,22 @@ function __init(){
   // series: [{key,color,get(p)}]. opts.fills (optional): [{seriesKey,type:'baseline',color}] fills
   // a series down to the chart baseline, or [{type:'between',topKey,bottomKey,color}] fills the
   // region between two series' own curves (works regardless of which one is momentarily higher).
+  function fmtHM(ts){
+    var d=new Date(ts);
+    function pad2(n){return (n<10?'0':'')+n;}
+    return pad2(d.getHours())+':'+pad2(d.getMinutes());
+  }
   function makeTrendChart(svg,series,opts){
     if(!svg)return null;
     opts=opts||{};
-    var vb=svg.viewBox.baseVal,W=vb.width||380,H=vb.height||170,pad={top:24,right:14,bottom:20,left:14};
+    var vb=svg.viewBox.baseVal,W=vb.width||380,H=vb.height||170,pad={top:24,right:14,bottom:34,left:14};
     var fillEls=(opts.fills||[]).map(function(f){
       var path=document.createElementNS(SVGNS,'path');
       path.setAttribute('fill',f.color);path.setAttribute('stroke','none');
       svg.appendChild(path);
       return path;
     });
-    var groups={};
+    var groups={},timeLabels={};
     series.forEach(function(s){
       var poly=document.createElementNS(SVGNS,'polyline');
       poly.setAttribute('fill','none');poly.setAttribute('stroke',s.color);poly.setAttribute('stroke-width','2.4');
@@ -699,8 +704,14 @@ function __init(){
     function render(points){
       points=(points||[]).filter(function(p){return p&&typeof p.ts==='number';});
       if(!points.length)return{totalsMWh:{}};
-      var minTs=points[0].ts,maxTs=points[points.length-1].ts,span=Math.max(maxTs-minTs,1);
-      function xFor(ts){return points.length===1?(pad.left+(W-pad.left-pad.right)/2):pad.left+(ts-minTs)/span*(W-pad.left-pad.right);}
+      // Points are spaced evenly by index, not proportionally to real elapsed time — sampling
+      // piggybacks on actual site traffic (see api/_history.js) rather than a fixed schedule,
+      // so real gaps between samples vary a lot; a time-proportional x-axis would stretch out
+      // during quiet periods and bunch up during busy ones. Each point still gets its own
+      // HH:MM label below the axis, so the actual capture time stays visible either way.
+      var xByTs={};
+      points.forEach(function(p,idx){xByTs[p.ts]=points.length===1?(pad.left+(W-pad.left-pad.right)/2):pad.left+idx/(points.length-1)*(W-pad.left-pad.right);});
+      function xFor(ts){return xByTs[ts];}
       var maxVal=0;
       series.forEach(function(s){points.forEach(function(p){var v=s.get(p);if(typeof v==='number'&&v>maxVal)maxVal=v;});});
       maxVal=Math.max(maxVal*1.3,1);
@@ -755,6 +766,30 @@ function __init(){
         });
         g.poly.setAttribute('points',coords.join(' '));
         seriesXY[s.key]=xy;
+      });
+      var seenTimeLabels={};
+      points.forEach(function(p){
+        var x=xFor(p.ts),ty=H-pad.bottom+16;
+        seenTimeLabels[p.ts]=true;
+        var tl=timeLabels[p.ts];
+        if(!tl){
+          tl=document.createElementNS(SVGNS,'text');
+          tl.setAttribute('text-anchor','middle');tl.setAttribute('font-size','10');
+          tl.setAttribute('font-family','var(--mono)');tl.setAttribute('fill','#8593A0');
+          tl.setAttribute('x',x);tl.setAttribute('y',ty);tl.textContent=fmtHM(p.ts);
+          svg.appendChild(tl);
+          if(window.gsap)gsap.from(tl,{autoAlpha:0,duration:0.4});
+          timeLabels[p.ts]=tl;
+        }else{
+          if(window.gsap)gsap.to(tl,{attr:{x:x},duration:0.7,ease:'power2.out'});
+          else tl.setAttribute('x',x);
+        }
+      });
+      Object.keys(timeLabels).forEach(function(ts){
+        if(seenTimeLabels[ts])return;
+        var el=timeLabels[ts];delete timeLabels[ts];
+        if(window.gsap)gsap.to(el,{autoAlpha:0,duration:0.3,onComplete:function(){el.remove();}});
+        else el.remove();
       });
       (opts.fills||[]).forEach(function(f,i){
         var d='';
