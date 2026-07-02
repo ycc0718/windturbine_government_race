@@ -642,7 +642,12 @@ function __init(){
     if(state==='error'){if(totalEl)totalEl.textContent='—';if(pctEl)pctEl.textContent='–';if(tagEl)tagEl.textContent='暫時無法取得，稍後更新';return;}
     if(totalEl)totalEl.textContent=Math.round(payload.wind_total_mw).toLocaleString();
     if(pctEl)pctEl.textContent=(payload.wind_total_mw/NATIONAL_WIND_CAPACITY_MW*100).toFixed(0)+'%';
-    if(tagEl)tagEl.textContent='台灣電力公司 · '+(payload.datetime||'')+' 更新（每 10 分鐘）';
+    // payload.datetime is Taipower's own timestamp on the source row, not the moment we
+    // fetched it — their genary feed itself typically lags 10–20 min behind the wall clock
+    // before a reading is published. Label it as "資料時間" (data timestamp) rather than
+    // "更新" (updated), so a 15+ minute gap from now reads as expected source latency instead
+    // of looking like our own polling is stuck.
+    if(tagEl)tagEl.textContent='台灣電力公司 · 資料時間 '+(payload.datetime||'')+'（原始資料約有 10–20 分鐘處理延遲）';
   }
   // Swaps just the modal's .mlive block in place, instead of rebuilding the whole modal
   // (openModal()) — a full rebuild would tear down and recreate #m-trend, discarding the
