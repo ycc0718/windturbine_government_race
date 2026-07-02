@@ -727,7 +727,7 @@ function __init(){
       });
       var baselineY=H-pad.bottom;
       function yForSeries(key,v){return baselineY-(v/maxValBySeries[key])*(H-pad.top-pad.bottom);}
-      var seriesXY={};
+      var seriesXY={},seenByKey={},pointYBySeries={};
       series.forEach(function(s){
         var g=groups[s.key],seen={},coords=[],xy=[];
         points.forEach(function(p){
@@ -737,6 +737,8 @@ function __init(){
           coords.push(x.toFixed(1)+','+y.toFixed(1));
           xy.push([x,y,v,p.ts]);
           seen[p.ts]=true;
+          if(!pointYBySeries[p.ts])pointYBySeries[p.ts]={};
+          pointYBySeries[p.ts][s.key]=y;
           var c=g.circles[p.ts];
           if(!c){
             c=document.createElementNS(SVGNS,'circle');
@@ -750,8 +752,42 @@ function __init(){
           }else{
             c.setAttribute('cx',x);c.setAttribute('cy',y);
           }
-          var labelY=Math.max(y-9,pad.top-6);
-          var lbl=g.labels[p.ts];
+        });
+        Object.keys(g.circles).forEach(function(ts){
+          if(seen[ts])return;
+          var el=g.circles[ts];delete g.circles[ts];
+          if(window.gsap)gsap.to(el,{autoAlpha:0,duration:0.3,onComplete:function(){el.remove();}});
+          else el.remove();
+        });
+        g.poly.setAttribute('points',coords.join(' '));
+        seriesXY[s.key]=xy;
+        seenByKey[s.key]=seen;
+      });
+      // Label placement: when multiple series land close together vertically at the same
+      // sample (e.g. wind and solar happen to be near-equal), placing every label "9px above
+      // its own point" makes the numbers visually merge. Resolve per-timestamp: the topmost
+      // point's label goes above as usual, but any other point whose default position would
+      // land within ~12px of an already-placed label is pushed below its own point instead.
+      var labelYByTs={};
+      Object.keys(pointYBySeries).forEach(function(ts){
+        var entries=Object.keys(pointYBySeries[ts]).map(function(k){return{key:k,y:pointYBySeries[ts][k]};});
+        entries.sort(function(a,b){return a.y-b.y;});
+        var placed=[],result={};
+        entries.forEach(function(e){
+          var above=Math.max(e.y-9,pad.top-6);
+          var collide=placed.some(function(py){return Math.abs(py-above)<12;});
+          var ly=collide?e.y+16:above;
+          result[e.key]=ly;
+          placed.push(ly);
+        });
+        labelYByTs[ts]=result;
+      });
+      series.forEach(function(s){
+        var g=groups[s.key],seen=seenByKey[s.key],xy=seriesXY[s.key];
+        xy.forEach(function(pt){
+          var x=pt[0],v=pt[2],ts=pt[3];
+          var labelY=labelYByTs[ts][s.key];
+          var lbl=g.labels[ts];
           if(!lbl){
             lbl=document.createElementNS(SVGNS,'text');
             lbl.setAttribute('text-anchor','middle');lbl.setAttribute('font-size','10.5');
@@ -759,23 +795,19 @@ function __init(){
             lbl.setAttribute('x',x);lbl.setAttribute('y',labelY);lbl.textContent=fmtVal(v);
             svg.appendChild(lbl);
             if(window.gsap)gsap.from(lbl,{autoAlpha:0,duration:0.4});
-            g.labels[p.ts]=lbl;
+            g.labels[ts]=lbl;
           }else{
             lbl.textContent=fmtVal(v);
             if(window.gsap)gsap.to(lbl,{attr:{x:x,y:labelY},duration:0.7,ease:'power2.out'});
             else{lbl.setAttribute('x',x);lbl.setAttribute('y',labelY);}
           }
         });
-        ['circles','labels'].forEach(function(kind){
-          Object.keys(g[kind]).forEach(function(ts){
-            if(seen[ts])return;
-            var el=g[kind][ts];delete g[kind][ts];
-            if(window.gsap)gsap.to(el,{autoAlpha:0,duration:0.3,onComplete:function(){el.remove();}});
-            else el.remove();
-          });
+        Object.keys(g.labels).forEach(function(ts){
+          if(seen[ts])return;
+          var el=g.labels[ts];delete g.labels[ts];
+          if(window.gsap)gsap.to(el,{autoAlpha:0,duration:0.3,onComplete:function(){el.remove();}});
+          else el.remove();
         });
-        g.poly.setAttribute('points',coords.join(' '));
-        seriesXY[s.key]=xy;
       });
       var seenTimeLabels={};
       points.forEach(function(p){

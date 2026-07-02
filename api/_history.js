@@ -59,15 +59,26 @@ function getClient() {
 async function maybeSampleHistory(snapshot) {
   const redis = getClient();
   if (!redis) return 'no-client';
+  const now = Date.now();
+  let acquired;
   try {
-    const now = Date.now();
-    const acquired = await redis.set(LAST_SAMPLE_KEY, String(now), { nx: true, px: MIN_SAMPLE_INTERVAL_MS });
-    if (!acquired) return 'debounced'; // another request already claimed this window
+    acquired = await redis.set(LAST_SAMPLE_KEY, String(now), { nx: true, px: MIN_SAMPLE_INTERVAL_MS });
+  } catch (err) {
+    console.error('history sample lock failed (non-fatal):', err);
+    return 'error:' + String((err && err.message) || err);
+  }
+  if (!acquired) return 'debounced'; // another request already claimed this window
+  try {
     await redis.lpush(HISTORY_KEY, JSON.stringify({ ts: now, ...snapshot }));
     await redis.ltrim(HISTORY_KEY, 0, MAX_ENTRIES - 1);
     return 'written';
   } catch (err) {
-    console.error('history sample failed (non-fatal):', err);
+    console.error('history sample write failed (non-fatal):', err);
+    // The debounce lock was already acquired above, but the actual write below failed — leaving
+    // the lock in place would make every request for the next 9 minutes report "debounced" even
+    // though nothing was ever written, looking exactly like a stuck/frozen chart. Release it so
+    // the next request can retry immediately instead of waiting out a lock earned by a no-op.
+    try { await redis.del(LAST_SAMPLE_KEY); } catch (delErr) { console.error('history sample lock release failed:', delErr); }
     return 'error:' + String((err && err.message) || err);
   }
 }
