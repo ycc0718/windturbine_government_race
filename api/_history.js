@@ -14,9 +14,14 @@ const { Redis } = require('@upstash/redis');
 
 const HISTORY_KEY = 'energy_history_v1';
 const LAST_SAMPLE_KEY = 'energy_history_last_ts_v1';
-const MAX_ENTRIES = 12; // buffer beyond the ~6 entries (1 hour @ 10 min) the UI actually shows
+const MAX_ENTRIES = 6; // fixed-size ring buffer: newest sample pushes the oldest out
 const MIN_SAMPLE_INTERVAL_MS = 9 * 60 * 1000; // just under 10 min so a slot isn't missed to jitter
-const WINDOW_MS = 65 * 60 * 1000; // serve up to ~65 minutes of history (a little slack over 1h)
+// Sanity cap only — not the primary windowing mechanism. Retention is now count-based
+// (MAX_ENTRIES via LTRIM), so the chart reliably shows up to 6 points once traffic has
+// produced that many, even if visits are spaced out and the 6 span more than an hour. This
+// cutoff just hides genuinely stale data (e.g. after a long traffic gap) rather than
+// implying a precise "past hour" that irregular, traffic-driven sampling can't promise.
+const STALE_CUTOFF_MS = 24 * 60 * 60 * 1000;
 
 let client = null;
 let clientChecked = false;
@@ -62,13 +67,14 @@ async function maybeSampleHistory(snapshot) {
   }
 }
 
-// Reads the rolling history, oldest first, trimmed to the last ~65 minutes.
+// Reads the rolling history, oldest first — up to the last MAX_ENTRIES samples regardless of
+// how much real time they span (see STALE_CUTOFF_MS above for the one exception).
 async function readHistory() {
   const redis = getClient();
   if (!redis) return { configured: false, points: [] };
   try {
     const raw = await redis.lrange(HISTORY_KEY, 0, MAX_ENTRIES - 1);
-    const cutoff = Date.now() - WINDOW_MS;
+    const cutoff = Date.now() - STALE_CUTOFF_MS;
     const points = raw
       .map((entry) => (typeof entry === 'string' ? JSON.parse(entry) : entry))
       .filter((p) => p && typeof p.ts === 'number' && p.ts >= cutoff)

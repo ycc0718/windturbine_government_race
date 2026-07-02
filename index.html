@@ -412,14 +412,14 @@ svg text:not([font-weight]){font-family:var(--mono);}
       <div class="panel reveal">
         <div class="ct">全台太陽能 vs 風力 即時發電量</div>
         <div class="cs" id="compareSub">資料載入中…</div>
-        <svg class="cmp-svg" id="compareChart" viewBox="0 0 380 190" role="img" aria-label="太陽能與風力即時發電量近一小時趨勢折線圖"></svg>
+        <svg class="cmp-svg" id="compareChart" viewBox="0 0 380 190" role="img" aria-label="太陽能與風力即時發電量近期趨勢折線圖，最近6筆採樣"></svg>
         <div class="cmp-legend">
           <span class="item"><i style="background:#E0952B"></i>太陽能 此刻 <b id="compareSolarNow">–</b><span>MW</span></span>
           <span class="item"><i style="background:#15619E"></i>風力 此刻 <b id="compareWindNow">–</b><span>MW</span></span>
         </div>
         <div class="cmp-legend" style="margin-top:6px;">
-          <span class="item"><i style="background:#E0952B"></i>太陽能近 1 小時累積（依採樣點推算）<b id="compareSolarTotal" style="font-size:15px;">資料累積中</b></span>
-          <span class="item"><i style="background:#15619E"></i>風力近 1 小時累積（依採樣點推算）<b id="compareWindTotal" style="font-size:15px;">資料累積中</b></span>
+          <span class="item"><i style="background:#E0952B"></i>太陽能近期累積（依採樣點推算）<b id="compareSolarTotal" style="font-size:15px;">資料累積中</b></span>
+          <span class="item"><i style="background:#15619E"></i>風力近期累積（依採樣點推算）<b id="compareWindTotal" style="font-size:15px;">資料累積中</b></span>
         </div>
         <div class="sources"><span class="chip"><span class="dot"></span>台灣電力公司 · 每 10 分鐘更新（隨造訪流量取樣，非固定排程）</span></div>
       </div>
@@ -610,7 +610,7 @@ function __init(){
     var tlH=(f.tl||[]).map(function(t){return '<div class="tli"><span class="yr">'+t[0]+'</span><span class="ev">'+t[1]+'</span></div>';}).join('');
     modal.innerHTML='<div class="mh"><div class="mstatus" style="color:'+STC[f.status]+'">● '+STL[f.status]+'</div><div class="mname">'+f.name+'</div><div class="mdev">'+f.dev+' · '+f.site+'</div><button class="mclose" aria-label="關閉">×</button></div>'
       +liveBlockHTML(f)
-      +(f.liveEligible?'<div class="mchart"><h4>近 1 小時發電趨勢</h4><svg viewBox="0 0 500 110" id="m-trend" role="img" aria-label="'+f.name+'近一小時即時發電量趨勢"></svg><p class="empty" id="m-trend-empty" style="display:none;">尚無足夠歷史資料，稍後回來看看。</p><p class="empty" id="m-trend-total"></p></div>':'')
+      +(f.liveEligible?'<div class="mchart"><h4>近期發電趨勢（最近 6 筆採樣）</h4><svg viewBox="0 0 500 110" id="m-trend" role="img" aria-label="'+f.name+'近期即時發電量趨勢，最近6筆採樣"></svg><p class="empty" id="m-trend-empty" style="display:none;">尚無足夠歷史資料，稍後回來看看。</p><p class="empty" id="m-trend-total"></p></div>':'')
       +'<div class="specs">'+spH+'</div>'
       +'<div class="moff'+(f.cppa?' cppa':'')+'"><div class="lu">售電對象</div><div class="lv2">'+f.offtake+'</div></div>'
       +(tlH?'<div class="mtl"><h4>開發與營運歷程</h4>'+tlH+'</div>':'')+(f.note?'<div class="mnote">'+f.note+'</div>':'');
@@ -822,7 +822,7 @@ function __init(){
     var hasData=lastHistoryPoints.some(function(p){return p.farms&&typeof p.farms[curModalFarmId]==='number';});
     var emptyEl=document.getElementById('m-trend-empty'),totalEl=document.getElementById('m-trend-total');
     if(emptyEl)emptyEl.style.display=hasData?'none':'block';
-    if(totalEl)totalEl.textContent=hasData?'近 1 小時累積發電量（依採樣點推算）：'+fmtEnergy(result&&result.totalsMWh&&result.totalsMWh.farm):'';
+    if(totalEl)totalEl.textContent=hasData?'近期累積發電量（依採樣點推算）：'+fmtEnergy(result&&result.totalsMWh&&result.totalsMWh.farm):'';
   }
   function fetchEnergyHistory(){
     fetch(HISTORY_API,{cache:'no-store'}).then(function(r){return r.json();}).then(function(d){
