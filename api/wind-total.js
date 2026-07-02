@@ -45,11 +45,13 @@ function parseUnits(aaData) {
   let currentGroup = '';
   for (const row of aaData) {
     if (!Array.isArray(row)) continue;
+    // A row can carry the group label AND its own unit data at the same time (confirmed from
+    // a live sample: ["<A NAME='lng'></A><b>燃氣(LNG)</b>","","大潭CC#1","742.7","571.7",...]
+    // is one single row for 大潭CC#1, not a separate header-only row). So update the group
+    // label if present, but always still try to read this same row's own unit fields below —
+    // don't skip to the next row just because a header label was present.
     const headerText = stripTags(row[0]);
-    if (headerText) {
-      currentGroup = headerText;
-      continue;
-    }
+    if (headerText) currentGroup = headerText;
     const name = String(row[2] ?? '').trim();
     if (!name) continue;
     const outputMw = parseFloat(row[4]);
