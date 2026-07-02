@@ -20,23 +20,33 @@ const WIND_GROUP_TEXT = '風力';
 let cache = null; // { payload, fetchedAt }
 
 // Maps our farm ids to the exact generating-unit name substrings Taipower's genary feed
-// uses (column [2] of a detail row) for that project. Confirmed 2026-07-02 from a live
-// /api/wind-total?debug=wind response, cross-checked against each farm's known installed
-// capacity (several match exactly): f1/f2/yl/gc1 match capacityMw exactly; tp1/cfxd/zn are
-// within a few MW (Taipower's own listed capacity vs. the officially announced figure).
+// uses (column [2] of a detail row) for that project. Confirmed 2026-07-02 from Taipower's
+// own genary table, which groups units under four labelled sub-sections — 陸域風力台電自有
+// (onshore, Taipower-owned) / 陸域風力購電 (onshore, purchased) / 離岸風力台電自有
+// (offshore, Taipower-owned) / 離岸風力購電 (offshore, purchased) — which is what resolved
+// the on-tp/on-pri ambiguity below. Capacity cross-checks: f1/f2/yl/gc1 match our announced
+// capacityMw exactly; tp1/cfxd/zn are within a few MW (Taipower's own listed capacity vs.
+// the officially announced figure); on-tp/on-pri sum noticeably higher than our estimated
+// capacityMw (332.9 vs 298, and 474.2 vs 360) because our figures were always rough,
+// multi-farm estimates — the farm-level "裝置容量" fact shown on those two cards is left as
+// the officially-sourced estimate; only the live output number comes from this mapping.
 const FARM_UNIT_NAMES = {
+  // 離岸風力購電 (offshore, purchased)
   f1: ['海洋竹南'], // capacityMw 128 — exact match to Formosa 1's 128 MW
-  tp1: ['離岸一期'], // capacityMw 109.2 vs announced 110 MW
   f2: ['海能風'], // capacityMw 376 — exact match to Formosa 2's 376 MW
   yl: ['允湖', '允西'], // 320 + 320 = 640 — exact match to Yunlin's 640 MW
   gc1: ['沃一風', '沃二風'], // 605.2 + 294.8 = 900 — exact match to 大彰化一階段's 900 MW
   cfxd: ['芳一風', '芳二風'], // 96 + 499.2 = 595.2 vs announced 600 MW (彰芳一/二期, CFXD)
   zn: ['中能風'], // capacityMw 294.5 vs announced 300 MW
-  // 'on-tp' deliberately left unmapped: genary lists several small onshore units (觀園/
-  // 台中港/王功/彰工/雲麥/四湖/苗栗大鵬/其它台電自有 among others) but our on-tp entry is
-  // itself a rough, estimated aggregate of "Taipower-owned west-coast onshore wind" and it's
-  // not clear from names alone which onshore rows are Taipower-owned vs. privately operated
-  // (whose site names follow similar patterns) — needs confirmation before wiring up.
+  gc24: ['沃四風', '沃南風'], // Ørsted's remaining 大彰化 phases (西南二階/西北); still ramping up
+  hl: ['龍A風', '龍B風'], // 海龍 Hai Long, still ramping up (capacityMw not yet listed)
+  // 離岸風力台電自有 (offshore, Taipower-owned)
+  tp1: ['離岸一期'], // capacityMw 109.2 vs announced 110 MW
+  tp2: ['離岸二期'], // capacityMw not yet listed; still under construction
+  // 陸域風力台電自有 (onshore, Taipower-owned)
+  'on-tp': ['觀園', '台中港', '王功', '彰工', '雲麥', '四湖', '其它台電自有'],
+  // 陸域風力購電 (onshore, purchased — 英華威 etc.)
+  'on-pri': ['苗栗大鵬', '鹿威彰濱', '觀威觀音&桃威新屋', '中威大安', '創維風', '新源崙背', '彰品風', '其它購電風力'],
 };
 
 // Rows whose name is a subtotal/summary line for the group (e.g. "小計(註5)"), not an actual
