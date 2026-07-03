@@ -489,24 +489,24 @@ svg text:not([font-weight]){font-family:var(--mono);}
         <text x="60.0" y="160" font-size="9.5" font-weight="700" text-anchor="middle" fill="#0E4A7C">13.6%</text>
         <text x="132.7" y="160.6" font-size="9.5" font-weight="700" text-anchor="middle" fill="#0E4A7C">13.4%</text>
         <text x="205.5" y="151.5" font-size="9.5" font-weight="700" text-anchor="middle" fill="#0E4A7C">16.2%</text>
-        <text x="278.2" y="148.2" font-size="9.5" font-weight="700" text-anchor="middle" fill="#0E4A7C">17.2%</text>
-        <text x="350.9" y="145.5" font-size="9.5" font-weight="700" text-anchor="middle" fill="#0E4A7C">18.0%</text>
-        <text x="423.6" y="143.7" font-size="9.5" font-weight="700" text-anchor="middle" fill="#0E4A7C">18.6%</text>
-        <text x="496.4" y="159.3" font-size="9.5" font-weight="700" text-anchor="middle" fill="#0E4A7C">13.8%</text>
-        <text x="569.1" y="147.3" font-size="9.5" font-weight="700" text-anchor="middle" fill="#0E4A7C">17.5%</text>
-        <text x="641.8" y="146.5" font-size="9.5" font-weight="700" text-anchor="middle" fill="#0E4A7C">17.7%</text>
+        <text x="278.2" y="121.9" font-size="9.5" font-weight="700" text-anchor="middle" fill="#0E4A7C">17.2%</text>
+        <text x="350.9" y="119.2" font-size="9.5" font-weight="700" text-anchor="middle" fill="#0E4A7C">18.0%</text>
+        <text x="423.6" y="117.4" font-size="9.5" font-weight="700" text-anchor="middle" fill="#0E4A7C">18.6%</text>
+        <text x="496.4" y="133.0" font-size="9.5" font-weight="700" text-anchor="middle" fill="#0E4A7C">13.8%</text>
+        <text x="569.1" y="121.0" font-size="9.5" font-weight="700" text-anchor="middle" fill="#0E4A7C">17.5%</text>
+        <text x="641.8" y="120.2" font-size="9.5" font-weight="700" text-anchor="middle" fill="#0E4A7C">17.7%</text>
         <text x="714.5" y="152.8" font-size="9.5" font-weight="700" text-anchor="middle" fill="#0E4A7C">15.8%</text>
         <text x="787.3" y="162" font-size="9.5" font-weight="700" text-anchor="middle" fill="#0E4A7C">13.0%</text>
         <text x="860.0" y="163.2" font-size="9.5" font-weight="700" text-anchor="middle" fill="#0E4A7C">12.6%</text>
         <text x="60.0" y="35" font-size="9.5" font-weight="700" text-anchor="middle" fill="#0E4A7C">43.7%</text>
         <text x="132.7" y="47.2" font-size="9.5" font-weight="700" text-anchor="middle" fill="#0E4A7C">40.0%</text>
         <text x="205.5" y="83.6" font-size="9.5" font-weight="700" text-anchor="middle" fill="#0E4A7C">28.9%</text>
-        <text x="278.2" y="135" font-size="9.5" font-weight="700" text-anchor="middle" fill="#0E4A7C">13.2%</text>
-        <text x="350.9" y="145.8" font-size="9.5" font-weight="700" text-anchor="middle" fill="#0E4A7C">9.9%</text>
-        <text x="423.6" y="153.4" font-size="9.5" font-weight="700" text-anchor="middle" fill="#0E4A7C">7.6%</text>
-        <text x="496.4" y="138.7" font-size="9.5" font-weight="700" text-anchor="middle" fill="#0E4A7C">12.1%</text>
-        <text x="569.1" y="155.6" font-size="9.5" font-weight="700" text-anchor="middle" fill="#0E4A7C">6.9%</text>
-        <text x="641.8" y="164.8" font-size="9.5" font-weight="700" text-anchor="middle" fill="#0E4A7C">4.1%</text>
+        <text x="278.2" y="161.2" font-size="9.5" font-weight="700" text-anchor="middle" fill="#0E4A7C">13.2%</text>
+        <text x="350.9" y="172.1" font-size="9.5" font-weight="700" text-anchor="middle" fill="#0E4A7C">9.9%</text>
+        <text x="423.6" y="179.7" font-size="9.5" font-weight="700" text-anchor="middle" fill="#0E4A7C">7.6%</text>
+        <text x="496.4" y="165.0" font-size="9.5" font-weight="700" text-anchor="middle" fill="#0E4A7C">12.1%</text>
+        <text x="569.1" y="181.9" font-size="9.5" font-weight="700" text-anchor="middle" fill="#0E4A7C">6.9%</text>
+        <text x="641.8" y="191.1" font-size="9.5" font-weight="700" text-anchor="middle" fill="#0E4A7C">4.1%</text>
         <text x="714.5" y="110.8" font-size="9.5" font-weight="700" text-anchor="middle" fill="#0E4A7C">20.6%</text>
         <text x="787.3" y="31.3" font-size="9.5" font-weight="700" text-anchor="middle" fill="#0E4A7C">44.8%</text>
         <text x="860.0" y="36.5" font-size="9.5" font-weight="700" text-anchor="middle" fill="#0E4A7C">43.2%</text>
@@ -768,23 +768,43 @@ function __init(){
         seriesXY[s.key]=xy;
         seenByKey[s.key]=seen;
       });
-      // Label placement: when multiple series land close together vertically at the same
-      // sample (e.g. wind and solar happen to be near-equal), placing every label "9px above
-      // its own point" makes the numbers visually merge. Resolve per-timestamp: the topmost
-      // point's label goes above as usual, but any other point whose default position would
-      // land within ~12px of an already-placed label is pushed below its own point instead.
+      // Label placement: each series keeps a fixed side (opts labelSide, default 'above') at
+      // every sample, so which series' label sits above vs. below never flips from one point
+      // to the next — with independent per-series y-scales, two series' raw pixel positions
+      // can happen to swap above/below each other from sample to sample even though that says
+      // nothing about which value is bigger, and a placement rule that reacted to that (e.g.
+      // "whichever point is higher gets the label above") made the labels flip sides in a way
+      // that reads as arbitrary. When two series still land close enough at the same
+      // timestamp that their default positions would visually merge, they're pushed further
+      // apart in their own fixed direction instead of swapping sides.
+      var labelSideByKey={};
+      series.forEach(function(s){labelSideByKey[s.key]=s.labelSide||'above';});
+      function baseLabelY(y,side){return side==='below'?y+15:Math.max(y-9,pad.top-6);}
       var labelYByTs={};
       Object.keys(pointYBySeries).forEach(function(ts){
-        var entries=Object.keys(pointYBySeries[ts]).map(function(k){return{key:k,y:pointYBySeries[ts][k]};});
-        entries.sort(function(a,b){return a.y-b.y;});
-        var placed=[],result={};
-        entries.forEach(function(e){
-          var above=Math.max(e.y-9,pad.top-6);
-          var collide=placed.some(function(py){return Math.abs(py-above)<12;});
-          var ly=collide?e.y+16:above;
-          result[e.key]=ly;
-          placed.push(ly);
+        var entries=Object.keys(pointYBySeries[ts]).map(function(k){
+          var side=labelSideByKey[k];
+          return{key:k,side:side,y:baseLabelY(pointYBySeries[ts][k],side)};
         });
+        for(var i=0;i<entries.length;i++){
+          for(var j=i+1;j<entries.length;j++){
+            var a=entries[i],b=entries[j];
+            if(Math.abs(a.y-b.y)>=12)continue;
+            var above=a.side==='above'?a:(b.side==='above'?b:null);
+            var below=a.side==='below'?a:(b.side==='below'?b:null);
+            if(above&&below&&above!==below){
+              var mid=(above.y+below.y)/2;
+              above.y=Math.min(above.y,mid-6);
+              below.y=Math.max(below.y,mid+6);
+            }else{
+              // both default to the same side (e.g. a chart with >2 series sharing one side) —
+              // stack the second one further out in that same shared direction.
+              b.y=a.side==='below'?a.y+14:a.y-14;
+            }
+          }
+        }
+        var result={};
+        entries.forEach(function(e){result[e.key]=e.y;});
         labelYByTs[ts]=result;
       });
       series.forEach(function(s){
@@ -873,8 +893,8 @@ function __init(){
   var HISTORY_API='/api/energy-history';
   var lastHistoryPoints=[];
   var compareChart=makeTrendChart(document.getElementById('compareChart'),[
-    {key:'solar',color:'#E0952B',get:function(p){return p.solar_total_mw;}},
-    {key:'wind',color:'#15619E',get:function(p){return p.wind_total_mw;}}
+    {key:'solar',color:'#E0952B',get:function(p){return p.solar_total_mw;},labelSide:'below'},
+    {key:'wind',color:'#15619E',get:function(p){return p.wind_total_mw;},labelSide:'above'}
   ],{fills:[
     {seriesKey:'wind',color:'rgba(21,97,158,0.20)'},
     {seriesKey:'solar',color:'rgba(224,149,43,0.20)'}
