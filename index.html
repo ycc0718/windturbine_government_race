@@ -421,7 +421,7 @@ svg text:not([font-weight]){font-family:var(--mono);}
           <span class="item"><i style="background:#E0952B"></i>太陽能近期累積（依採樣點推算）<b id="compareSolarTotal" style="font-size:15px;">資料累積中</b></span>
           <span class="item"><i style="background:#15619E"></i>風力近期累積（依採樣點推算）<b id="compareWindTotal" style="font-size:15px;">資料累積中</b></span>
         </div>
-        <p class="cs" style="margin-top:10px;">太陽能全國總出力（可到數千 MW）與風力（通常數十 MW）數量級差很多，圖上兩條線各自使用獨立縱軸比例繪製，方便同時看出各自的變化趨勢；正確數值請看每個點旁的標籤，兩條線的高度不能直接互相比較。</p>
+        <p class="cs" style="margin-top:10px;">兩條線共用同一個縱軸（單位皆為 MW），線的高度可直接互相比較。太陽能全國總出力（可到數千 MW）與風力（通常數十 MW）數量級差很多，白天風力的線會因此看起來貼近底部——這反映的是真實的規模差距，不是資料或繪圖有誤。</p>
         <div class="sources"><span class="chip"><span class="dot"></span>台灣電力公司 · 取樣間隔不固定（依排程與造訪流量而定，間隔可能數十分鐘以上）</span></div>
       </div>
       <div class="panel reveal" id="seasonalPanel">
@@ -717,21 +717,22 @@ function __init(){
       var xByTs={};
       points.forEach(function(p,idx){xByTs[p.ts]=points.length===1?(pad.left+(W-pad.left-pad.right)/2):pad.left+idx/(points.length-1)*(W-pad.left-pad.right);});
       function xFor(ts){return xByTs[ts];}
-      // Each series gets its own y-scale, computed independently, rather than one scale shared
-      // across all series. Solar's national total (up to a few thousand MW at midday) and
-      // wind's (tens of MW) differ by ~2 orders of magnitude — sharing one scale would pin
-      // wind's line to the baseline at all times, making its own real fluctuations invisible
-      // (and, right when solar drops toward 0 in the evening, visually indistinguishable from
-      // wind even though their actual values differ). Absolute values are only meaningful via
-      // each point's own label, not by comparing line heights across series.
-      var maxValBySeries={};
+      // All series share one y-scale (both are MW, the same unit) so line height is always a
+      // truthful stand-in for value — a viewer's normal instinct that "higher line = bigger
+      // number" holds everywhere on the chart. An earlier version gave each series its own
+      // independent scale to keep wind's much smaller values visually readable, but that made
+      // two same-unit lines occupy the same plot without being comparable by height, which
+      // reads as actively misleading (e.g. wind's 69 drawn higher than solar's 776). Solar's
+      // national total genuinely dwarfs wind's most of the day — pinning wind near the
+      // baseline during those hours is the honest picture, not a rendering bug; each point's
+      // own label is still there for the exact value.
+      var maxVal=1;
       series.forEach(function(s){
-        var m=0;
-        points.forEach(function(p){var v=s.get(p);if(typeof v==='number'&&v>m)m=v;});
-        maxValBySeries[s.key]=Math.max(m*1.3,1);
+        points.forEach(function(p){var v=s.get(p);if(typeof v==='number'&&v>maxVal)maxVal=v;});
       });
+      maxVal*=1.3;
       var baselineY=H-pad.bottom;
-      function yForSeries(key,v){return baselineY-(v/maxValBySeries[key])*(H-pad.top-pad.bottom);}
+      function yForSeries(key,v){return baselineY-(v/maxVal)*(H-pad.top-pad.bottom);}
       var seriesXY={},seenByKey={},pointYBySeries={};
       series.forEach(function(s){
         var g=groups[s.key],seen={},coords=[],xy=[];
