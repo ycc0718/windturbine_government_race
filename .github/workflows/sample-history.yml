@@ -1,13 +1,18 @@
 name: Sample energy history
 
-# Pings /api/sample-history every 10 minutes so the rolling trend-chart history fills in on a
-# real schedule, independent of site traffic (Vercel's Hobby plan only allows Cron Jobs to run
-# once a day, so this lives in GitHub Actions instead — see api/sample-history.js for why it's
-# a dedicated endpoint rather than reusing /api/wind-total).
+# Pings /api/sample-history on a schedule so the rolling trend-chart history fills in
+# independent of site traffic (Vercel's Hobby plan only allows Cron Jobs to run once a day, so
+# this lives in GitHub Actions instead — see api/sample-history.js for why it's a dedicated
+# endpoint rather than reusing /api/wind-total).
 #
 # Notes:
-# - GitHub may delay scheduled runs by a few minutes under load; maybeSampleHistory's own
-#   ~9-minute debounce absorbs that jitter fine.
+# - The cron below asks for every 10 minutes, but GitHub's scheduled-workflow trigger is
+#   best-effort and gets delayed/coalesced under load — observed in production to land roughly
+#   every 60-100 minutes rather than every 10. maybeSampleHistory's own ~9-minute debounce
+#   absorbs that jitter fine either way (it just samples less often than hoped, never more).
+#   The frontend's copy describing this data intentionally says "取樣間隔不固定" rather than
+#   promising a fixed cadence, to match this reality. A dedicated external cron service (e.g.
+#   cron-job.org) would hit the 10-minute target far more reliably if that's ever needed.
 # - GitHub disables scheduled workflows automatically after 60 days with no commits to the
 #   repo — push something (even a trivial change) if sampling seems to have silently stopped.
 # - SITE_URL below assumes the default Vercel domain from this project; update it if a custom

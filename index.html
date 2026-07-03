@@ -422,7 +422,7 @@ svg text:not([font-weight]){font-family:var(--mono);}
           <span class="item"><i style="background:#15619E"></i>風力近期累積（依採樣點推算）<b id="compareWindTotal" style="font-size:15px;">資料累積中</b></span>
         </div>
         <p class="cs" style="margin-top:10px;">太陽能全國總出力（可到數千 MW）與風力（通常數十 MW）數量級差很多，圖上兩條線各自使用獨立縱軸比例繪製，方便同時看出各自的變化趨勢；正確數值請看每個點旁的標籤，兩條線的高度不能直接互相比較。</p>
-        <div class="sources"><span class="chip"><span class="dot"></span>台灣電力公司 · 每 10 分鐘更新（隨造訪流量取樣，非固定排程）</span></div>
+        <div class="sources"><span class="chip"><span class="dot"></span>台灣電力公司 · 取樣間隔不固定（依排程與造訪流量而定，間隔可能數十分鐘以上）</span></div>
       </div>
       <div class="panel reveal" id="seasonalPanel">
         <div class="ct">季節性容量因數：太陽能 vs 離岸風力</div>
@@ -902,7 +902,7 @@ function __init(){
       var subEl=document.getElementById('compareSub');
       if(subEl){
         if(!lastHistoryPoints.length)subEl.textContent=(d&&d.configured===false)?'尚未啟用歷史資料儲存':'歷史資料累積中，稍後回來看看';
-        else subEl.textContent='近 '+lastHistoryPoints.length+' 筆採樣 · 每 10 分鐘更新（隨造訪流量取樣，非固定排程）';
+        else subEl.textContent='近 '+lastHistoryPoints.length+' 筆採樣 · 取樣間隔不固定（依排程與造訪流量而定，間隔可能數十分鐘以上）';
       }
       var last=lastHistoryPoints[lastHistoryPoints.length-1];
       var solarNow=document.getElementById('compareSolarNow'),windNow=document.getElementById('compareWindNow');
