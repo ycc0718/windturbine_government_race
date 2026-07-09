@@ -386,7 +386,7 @@ svg text:not([font-weight]){font-family:var(--mono);}
     </div>
     <div style="margin-top:22px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;"><button class="explore-btn" id="exploreBtn">衛星影像・詳細探索 ↗</button><p class="maphint">點地圖上任一風場看詳細資料，或點空白海域展開衛星影像。</p></div>
     <div class="farms" id="farms"></div>
-    <p class="disclaimer" style="margin-top:34px;">風場基本資料整理自經濟部能源署與各開發商公開資訊，容量與時程以官方公告為準；台電並未依風場分別公布即時發電量，因此本站不顯示、也不推估各風場的即時出力或容量因數，只呈現實際的靜態資料與售電對象。「此刻」總出力數值來自台灣電力公司「各機組發電量即時資訊」，每 10 分鐘更新一次；數值由台電調度即時系統取得，可能因系統維護、傳輸等因素與實際值有些許誤差，以台電正式公佈為準。地圖座標為概略位置、僅供示意。</p>
+    <p class="disclaimer" style="margin-top:34px;">風場基本資料整理自經濟部能源署與各開發商公開資訊，容量與時程以官方公告為準。各風場「即時發電量」取自台灣電力公司「各機組發電量即時資訊」中對應機組之數值（每 10 分鐘更新）；台電未單獨列出者則標示「未取得」，本站不以模擬或推估數字填補。大彰化西南二階及西北為企業購售電合約（台積電）之綠電，其發電雖併入電網、但非台電購電範圍。「此刻」全國風力總出力數值同樣來自台灣電力公司「各機組發電量即時資訊」，每 10 分鐘更新一次；數值由台電調度即時系統取得，可能因系統維護、傳輸等因素與實際值有些許誤差，以台電正式公佈為準。占比分母採全國風力累計裝置容量（陸域＋離岸）4,624 MW，資料來源為經濟部能源署「能源統計月報」（2026 年 2 月）。地圖座標為概略位置、僅供示意。</p>
   </div>
 </section>
 
@@ -635,7 +635,10 @@ function __init(){
   document.addEventListener('keydown',function(e){if(e.key==='Escape'){closeModal();closeExplore();}});
 
   var WIND_API='/api/wind-total';
-  var NATIONAL_WIND_CAPACITY_MW=4700;
+  // 全國風力累計裝置容量（陸域＋離岸）＝陸域 940 MW ＋離岸 3,684 MW＝4,624 MW，經濟部能源署
+  // 「能源統計月報」，資料至 2026 年 2 月。先前誤用約 4,700 MW（實為離岸單獨的裝置容量），
+  // 但分子（wind_total_mw）是陸域＋離岸加總，分母只算離岸會讓百分比偏高，故改為全國合計數。
+  var NATIONAL_WIND_CAPACITY_MW=4624;
   function setLiveState(state,payload){
     var totalEl=document.getElementById('liveTotal'),pctEl=document.getElementById('livePct'),tagEl=document.getElementById('liveTag');
     if(state==='loading'){if(tagEl)tagEl.textContent='資料載入中…';return;}
