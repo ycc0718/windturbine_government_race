@@ -14,18 +14,24 @@ const SOURCE = '台灣電力公司';
 const DISCLAIMER = '數值由台電調度即時系統取得，可能因系統維護、傳輸等因素與實際值有些許誤差，以台電正式公佈為準。';
 const WIND_GROUP_TEXT = '風力';
 const SOLAR_GROUP_TEXT = '太陽能';
+const ONSHORE_TAIPOWER_GROUP_TEXT = '陸域風力台電自有';
+const ONSHORE_PRIVATE_GROUP_TEXT = '陸域風力購電';
 const SUBTOTAL_MARKERS = ['小計', '合計', '總計'];
 
-// Maps our farm ids to the exact generating-unit name substrings Taipower's genary feed uses
-// (column [2] of a detail row) for that project. Confirmed 2026-07-02 from Taipower's own
-// genary table, which groups units under four labelled sub-sections — 陸域風力台電自有
+// Maps our OFFSHORE farm ids to the exact generating-unit name substrings Taipower's genary
+// feed uses (column [2] of a detail row) for that project. Confirmed 2026-07-02 from Taipower's
+// own genary table, which groups units under four labelled sub-sections — 陸域風力台電自有
 // (onshore, Taipower-owned) / 陸域風力購電 (onshore, purchased) / 離岸風力台電自有
 // (offshore, Taipower-owned) / 離岸風力購電 (offshore, purchased). Capacity cross-checks:
 // f1/f2/yl/gc1 match our announced capacityMw exactly; tp1/cfxd/zn are within a few MW
-// (Taipower's own listed capacity vs. the officially announced figure); on-tp/on-pri sum
-// noticeably higher than our estimated capacityMw (332.9 vs 298, 474.2 vs 360) because those
-// two farm-level figures were always rough, multi-site estimates — only the live output
-// number comes from this mapping, the static "裝置容量" fact is left as officially sourced.
+// (Taipower's own listed capacity vs. the officially announced figure).
+//
+// Onshore ("on-tp"/"on-pri") used to be matched the same way, by individual unit-name
+// fragments (觀園/台中港/... etc.) — but those fragments no longer match what Taipower's live
+// feed actually lists per unit, so both cards permanently showed "未取得". Individual onshore
+// turbine names change/get renamed far more often than the group headers do, so onshore is now
+// aggregated by whole fuel-group instead (see onshoreGroupOutput below) — coarser (no
+// per-project onshore breakdown) but far more robust to Taipower renaming individual units.
 const FARM_UNIT_NAMES = {
   // 離岸風力購電 (offshore, purchased)
   f1: ['海洋竹南'],
@@ -39,10 +45,6 @@ const FARM_UNIT_NAMES = {
   // 離岸風力台電自有 (offshore, Taipower-owned)
   tp1: ['離岸一期'],
   tp2: ['離岸二期'],
-  // 陸域風力台電自有 (onshore, Taipower-owned)
-  'on-tp': ['觀園', '台中港', '王功', '彰工', '雲麥', '四湖', '其它台電自有'],
-  // 陸域風力購電 (onshore, purchased — 英華威 etc.)
-  'on-pri': ['苗栗大鵬', '鹿威彰濱', '觀威觀音&桃威新屋', '中威大安', '創維風', '新源崙背', '彰品風', '其它購電風力'],
 };
 
 function stripTags(html) {
@@ -73,6 +75,15 @@ function sumGroupOutput(units, groupText) {
   return matched.reduce((sum, u) => sum + u.outputMw, 0);
 }
 
+// Same grouping as sumGroupOutput, but totals each matched unit's capacityMw instead of its
+// current output — used only for a sanity check (see wind-total.js) that the group we matched
+// is plausibly "all of onshore wind" and not some unrelated/partial group.
+function sumGroupCapacity(units, groupText) {
+  const matched = units.filter((u) => u.group.includes(groupText));
+  if (!matched.length) return null;
+  return matched.reduce((sum, u) => sum + (Number.isFinite(u.capacityMw) ? u.capacityMw : 0), 0);
+}
+
 function perFarmOutput(units) {
   const farms = {};
   for (const [farmId, nameFragments] of Object.entries(FARM_UNIT_NAMES)) {
@@ -83,6 +94,19 @@ function perFarmOutput(units) {
     }
   }
   return farms;
+}
+
+// Onshore farm cards ("on-tp": Taipower-owned, "on-pri": purchased) are whole-fuel-group totals
+// rather than per-project unit matches (see the FARM_UNIT_NAMES comment above for why). Returns
+// null for a group the feed didn't include this cycle — never 0 — so callers can tell "this
+// group's real output is zero right now" apart from "couldn't find this group at all".
+function onshoreGroupOutput(units) {
+  const onTp = sumGroupOutput(units, ONSHORE_TAIPOWER_GROUP_TEXT);
+  const onPri = sumGroupOutput(units, ONSHORE_PRIVATE_GROUP_TEXT);
+  return {
+    'on-tp': onTp === null ? null : Math.round(onTp * 10) / 10,
+    'on-pri': onPri === null ? null : Math.round(onPri * 10) / 10,
+  };
 }
 
 async function fetchUnitsFromTaipower() {
@@ -123,8 +147,12 @@ module.exports = {
   DISCLAIMER,
   WIND_GROUP_TEXT,
   SOLAR_GROUP_TEXT,
+  ONSHORE_TAIPOWER_GROUP_TEXT,
+  ONSHORE_PRIVATE_GROUP_TEXT,
   FARM_UNIT_NAMES,
   fetchUnitsFromTaipower,
   sumGroupOutput,
+  sumGroupCapacity,
   perFarmOutput,
+  onshoreGroupOutput,
 };
