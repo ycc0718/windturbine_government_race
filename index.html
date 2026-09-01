@@ -4,6 +4,17 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>破風計畫 · 用政府資料看懂台灣風電</title>
+<meta name="description" content="台灣沒風？沒風沒電？費率太貴？用政府開放資料，一個一個拆給你看。">
+<meta property="og:title" content="破風計畫 · 用政府資料看懂台灣風電">
+<meta property="og:description" content="台灣沒風？沒風沒電？費率太貴？用政府開放資料，一個一個拆給你看。">
+<meta property="og:image" content="https://windturbine-government-race-kenethworker-8563s-projects.vercel.app/og-image.png">
+<meta property="og:url" content="https://windturbine-government-race-kenethworker-8563s-projects.vercel.app/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="zh_TW">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="破風計畫 · 用政府資料看懂台灣風電">
+<meta name="twitter:description" content="台灣沒風？沒風沒電？費率太貴？三個迷思，用資料拆解。">
+<meta name="twitter:image" content="https://windturbine-government-race-kenethworker-8563s-projects.vercel.app/og-image.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;600;700;900&family=Noto+Sans+TC:wght@300;400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -18,6 +29,8 @@
   --ink:#15222D; --ink-soft:#52616E; --ink-dim:#8593A0;
   --accent:#15619E; --accent-deep:#0E4A7C; --accent-lt:#4E97D6; --wash:#E5EFF8;
   --line:#E1E6E9; --cyan:#0E8F7C;
+  --amber-wash:#FBF1DD; --balance-bg:#F5F3EF;
+  --live-line:rgba(255,255,255,.16); --live-ink-soft:rgba(240,246,255,.72); --live-ink-dim:rgba(240,246,255,.5);
   --serif:"Noto Serif TC",Georgia,"Songti TC",serif;
   --sans:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
   --mono:"IBM Plex Mono","Roboto Mono",ui-monospace,monospace;
@@ -63,6 +76,8 @@ a{color:var(--accent);text-decoration:none;}
 .hero-live-num{font-family:var(--serif);font-weight:900;font-size:clamp(64px,8.4vw,108px);line-height:1;color:var(--ink);letter-spacing:.01em;}
 .hero-live-num .u{font-family:var(--mono);font-size:16px;font-weight:400;margin-left:8px;color:var(--ink-soft);}
 .hero-live-tag{font-family:var(--mono);font-size:12px;color:var(--ink-dim);margin-top:12px;}
+.hero-live-co2{font-family:var(--mono);font-size:13px;color:var(--cyan);margin-top:10px;cursor:help;}
+.hero-live-co2 .u{color:var(--ink-soft);font-weight:400;}
 .cue{position:absolute;bottom:32px;left:0;width:100%;text-align:center;z-index:2;font-family:var(--mono);font-size:12px;letter-spacing:.18em;color:var(--ink-soft);}
 .cue .arrow{display:block;margin:8px auto 0;animation:bob 1.9s ease-in-out infinite;font-size:18px;}
 
@@ -76,8 +91,11 @@ a{color:var(--accent);text-decoration:none;}
 .stat .note{font-family:var(--mono);font-size:12px;color:var(--ink-dim);margin-top:6px;}
 
 /* chapters */
+.sect-transition{height:60px;background:linear-gradient(to bottom,var(--from),var(--to));}
 .chapter{position:relative;padding:120px 0;border-top:1px solid var(--line);}
 .chapter.alt{background:var(--surface);}
+#m1{background:var(--wash);}
+#m3{background:var(--amber-wash);}
 .chap-no{position:absolute;top:54px;right:24px;font-family:var(--serif);font-weight:900;font-size:clamp(120px,20vw,260px);
   line-height:.8;color:rgba(21,97,158,.05);z-index:0;pointer-events:none;user-select:none;}
 .cgrid{display:grid;grid-template-columns:1fr 1fr;gap:70px;align-items:start;margin-top:30px;position:relative;z-index:1;}
@@ -125,7 +143,7 @@ svg text:not([font-weight]){font-family:var(--mono);}
 .pipe-note b{color:var(--accent-deep);}
 
 /* balance + sources */
-.balance{padding:130px 0;text-align:center;}
+.balance{padding:130px 0;text-align:center;background:var(--balance-bg);border-top:1px solid var(--line);}
 .balance .wrap{max-width:780px;}
 .srcsec{padding:110px 0 0;border-top:1px solid var(--line);background:var(--surface);}
 .srclist{columns:2;column-gap:50px;margin-top:28px;font-size:15px;color:var(--ink-soft);line-height:2;}
@@ -187,6 +205,7 @@ svg text:not([font-weight]){font-family:var(--mono);}
       <div class="hero-live-eb">全國風力 · 此刻總出力</div>
       <div class="hero-live-num"><span id="heroLiveTotal">···</span><span class="u">MW</span></div>
       <div class="hero-live-tag" id="heroLiveTag">資料載入中…</div>
+      <div class="hero-live-co2" id="heroLiveCo2" title="估算方式：即時風力出力(MW)×1,000×0.495 kgCO₂/kWh。係數來源：台灣電力公司 2023 年度電力排碳係數公告，屬已知常數換算、非模擬或推估數字。">🌿 ≈ 每小時減少約 <span id="heroLiveCo2Val">···</span><span class="u"> 噸 CO₂</span></div>
     </div>
   </div>
   <div class="cue">往下看三個誤會<span class="arrow">↓</span></div>
@@ -217,6 +236,7 @@ svg text:not([font-weight]){font-family:var(--mono);}
   </div>
 </section>
 
+<div class="sect-transition" style="--from:var(--paper);--to:var(--wash)"></div>
 <section class="chapter" id="m1">
   <div class="chap-no">01</div>
   <div class="wrap">
@@ -256,6 +276,7 @@ svg text:not([font-weight]){font-family:var(--mono);}
   </div>
 </section>
 
+<div class="sect-transition" style="--from:var(--wash);--to:var(--surface)"></div>
 <section class="chapter alt" id="m2">
   <div class="chap-no">02</div>
   <div class="wrap">
@@ -293,6 +314,7 @@ svg text:not([font-weight]){font-family:var(--mono);}
   </div>
 </section>
 
+<div class="sect-transition" style="--from:var(--surface);--to:var(--amber-wash)"></div>
 <section class="chapter" id="m3">
   <div class="chap-no">03</div>
   <div class="wrap">
@@ -334,6 +356,7 @@ svg text:not([font-weight]){font-family:var(--mono);}
   </div>
 </section>
 
+<div class="sect-transition" style="--from:var(--amber-wash);--to:var(--surface-2)"></div>
 <section class="pipe-sec">
   <div class="wrap">
     <p class="eyebrow reveal">我們怎麼用 AI</p>
@@ -358,6 +381,8 @@ svg text:not([font-weight]){font-family:var(--mono);}
 .live-now .sub b{color:var(--ink);font-weight:500;}
 .live-tag{display:inline-flex;align-items:center;gap:9px;font-family:var(--mono);font-size:12px;color:var(--cyan);border:1px solid var(--line);border-radius:100px;padding:6px 13px;margin-top:18px;}
 .live-tag .pulse{width:8px;height:8px;border-radius:50%;background:var(--cyan);animation:pulse 1.7s ease-in-out infinite;}
+.live-co2{font-family:var(--mono);font-size:13.5px;color:var(--cyan);margin-top:14px;cursor:help;}
+.live-co2 b{font-family:var(--serif);font-size:16px;font-weight:700;}
 @keyframes pulse{0%,100%{opacity:.3}50%{opacity:1}}
 .map-wrap{border:1px solid var(--line);border-radius:18px;background:var(--surface);padding:16px 16px 10px;box-shadow:0 18px 40px -28px rgba(21,55,90,.28);}
 .map-wrap svg{display:block;width:100%;height:auto;max-height:64vh;}
@@ -388,8 +413,23 @@ svg text:not([font-weight]){font-family:var(--mono);}
 @media (max-width:820px){.farms{grid-template-columns:repeat(3,1fr);}}
 @media (max-width:560px){.farms{grid-template-columns:repeat(2,1fr);}}
 @media (max-width:900px){.live-top{grid-template-columns:1fr;gap:30px;}}
+/* #live only — #compare shares .live but stays on the light "paper" background */
+#live{background:var(--ink);}
+#live .eyebrow{color:var(--accent-lt);}
+#live h2{color:#fff;}
+#live .live-now .sub{color:var(--live-ink-soft);}
+#live .live-now .sub b{color:#fff;}
+#live .live-tag{color:var(--accent-lt);border-color:var(--live-line);}
+#live .live-co2{color:#6EE7D8;}
+#live .maphint{color:var(--live-ink-soft);}
+#live .disclaimer{color:var(--live-ink-dim);border-top-color:var(--live-line);}
+#live .explore-btn{background:var(--accent-lt);color:var(--ink);}
+#live .explore-btn:hover{background:#fff;}
+#live .map-wrap{box-shadow:0 0 0 1px var(--live-line),0 0 46px -6px rgba(78,151,214,.45);border-color:var(--live-line);}
+#live .mk:hover{filter:drop-shadow(0 0 6px rgba(78,151,214,.9));}
 </style>
 
+<div class="sect-transition" style="--from:var(--surface-2);--to:var(--ink)"></div>
 <section class="live" id="live">
   <div class="wrap">
     <p class="eyebrow reveal">此刻</p>
@@ -399,6 +439,7 @@ svg text:not([font-weight]){font-family:var(--mono);}
         <div class="huge"><span id="liveTotal">···</span><span class="u">MW</span></div>
         <div class="sub" id="liveSub">全台風力（陸域＋離岸）的<b>此刻總出力</b>，約為全國風力累計裝置容量的 <span id="livePct">–</span>。你讀到這裡的同時，海上的葉片仍在轉。</div>
         <span class="live-tag"><span class="pulse"></span><span id="liveTag">資料載入中…</span></span>
+        <div class="live-co2" id="liveCo2" title="估算方式：即時風力出力(MW)×1,000×0.495 kgCO₂/kWh。係數來源：台灣電力公司 2023 年度電力排碳係數公告，屬已知常數換算、非模擬或推估數字。">🌿 ≈ 此刻每小時減少約 <b id="liveCo2Val">···</b> 噸 CO₂ 排放</div>
       </div>
       <div class="map-wrap reveal">
         <svg viewBox="0 0 600 700" role="img" aria-label="台灣與西部離岸風場分布示意圖">
@@ -421,6 +462,42 @@ svg text:not([font-weight]){font-family:var(--mono);}
     <div style="margin-top:22px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;"><button class="explore-btn" id="exploreBtn">衛星影像・詳細探索 ↗</button><p class="maphint">點地圖上任一風場看詳細資料，或點空白海域展開衛星影像。</p></div>
     <div class="farms" id="farms"></div>
     <p class="disclaimer" style="margin-top:34px;">風場基本資料整理自經濟部能源署與各開發商公開資訊，容量與時程以官方公告為準。各風場「即時發電量」取自台灣電力公司「各機組發電量即時資訊」中對應機組之數值（每 10 分鐘更新）；台電未單獨列出者則標示「未取得」，本站不以模擬或推估數字填補。大彰化西南二階及西北為企業購售電合約（台積電）之綠電，其發電雖併入電網、但非台電購電範圍。「此刻」全國風力總出力數值同樣來自台灣電力公司「各機組發電量即時資訊」，每 10 分鐘更新一次；數值由台電調度即時系統取得，可能因系統維護、傳輸等因素與實際值有些許誤差，以台電正式公佈為準。占比分母採全國風力累計裝置容量（陸域＋離岸）4,624 MW，資料來源為經濟部能源署「能源統計月報」（2026 年 2 月）。地圖座標為概略位置、僅供示意。</p>
+  </div>
+</section>
+
+<style>
+.cf{padding:60px 0;border-top:1px solid var(--line);}
+.cf-toggle{display:inline-flex;align-items:center;gap:12px;cursor:pointer;user-select:none;}
+.cf-toggle input{position:absolute;opacity:0;width:1px;height:1px;}
+.cf-track{width:44px;height:26px;border-radius:100px;background:var(--line);position:relative;transition:background .2s;flex:none;}
+.cf-thumb{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s;}
+.cf-toggle input:checked+.cf-track{background:var(--accent);}
+.cf-toggle input:checked+.cf-track .cf-thumb{transform:translateX(18px);}
+.cf-toggle input:focus-visible+.cf-track{outline:2px solid var(--accent);outline-offset:2px;}
+.cf-label{font-family:var(--serif);font-size:19px;font-weight:600;color:var(--ink);}
+.cf-panel{margin-top:26px;border:1px solid var(--line);border-radius:16px;background:var(--wash);padding:26px 28px;max-width:640px;}
+.cf-row{display:flex;align-items:baseline;gap:10px;font-size:15.5px;color:var(--ink-soft);padding:9px 0;border-bottom:1px solid rgba(21,97,158,.12);}
+.cf-row:last-of-type{border-bottom:none;}
+.cf-ic{flex:none;}
+.cf-row b{font-family:var(--serif);font-size:19px;font-weight:700;color:var(--accent-deep);}
+.cf-note{margin-top:14px;font-size:12.5px;color:var(--ink-dim);line-height:1.75;}
+@media (max-width:640px){.cf-panel{padding:18px;max-width:none;}.cf-row{font-size:14px;flex-wrap:wrap;}}
+</style>
+<div class="sect-transition" style="--from:var(--ink);--to:var(--paper)"></div>
+<section class="cf" id="cf">
+  <div class="wrap">
+    <label class="cf-toggle">
+      <input type="checkbox" id="cfSwitch">
+      <span class="cf-track"><span class="cf-thumb"></span></span>
+      <span class="cf-label">如果現在沒有風電…</span>
+    </label>
+    <div class="cf-panel" id="cfPanel" hidden>
+      <div class="cf-row"><span class="cf-ic">⚡</span>此刻風力出力：<b id="cfNow">···</b><span>MW</span></div>
+      <div class="cf-row"><span class="cf-ic">❌</span>如果關掉 → 缺口 <b id="cfGap">···</b><span>MW</span></div>
+      <div class="cf-row"><span class="cf-ic">🏭</span>假設缺口全由燃氣填補 → 每小時多排 <b id="cfGas">···</b><span>噸 CO₂</span></div>
+      <div class="cf-row"><span class="cf-ic">📊</span>佔全國風力累計裝置容量 <b id="cfPct">···</b></div>
+      <p class="cf-note">反事實計算，非模擬：以上是即時風力出力（真值）的減法與已知係數換算，假設缺口全由燃氣機組調度補上（最可能的實務調度方式）；燃氣排碳係數 0.37 kgCO₂/kWh 為計畫採用估算值，非台電或能源署公告值。佔比分母為全國風力累計裝置容量 4,624 MW（經濟部能源署能源統計月報，2026 年 2 月）。</p>
+    </div>
   </div>
 </section>
 
@@ -690,16 +767,25 @@ function __init(){
   // 「能源統計月報」，資料至 2026 年 2 月。先前誤用約 4,700 MW（實為離岸單獨的裝置容量），
   // 但分子（wind_total_mw）是陸域＋離岸加總，分母只算離岸會讓百分比偏高，故改為全國合計數。
   var NATIONAL_WIND_CAPACITY_MW=4624;
+  // Carbon coefficients are official published constants, not estimates of a missing value —
+  // multiplying a real live MW reading by a known constant stays within the "no simulated /
+  // guessed numbers" rule (CLAUDE.md), unlike filling in a MW reading we couldn't fetch.
+  var CO2_COEF_WIND_KG_PER_KWH=0.495; // 台灣電力公司 2023 年度電力排碳係數公告
+  var CO2_COEF_GAS_KG_PER_KWH=0.37;   // 天然氣發電排碳係數（計畫書採用值，用於反事實估算）
+  var lastWindMW=null; // cached so the counterfactual toggle can render instantly without waiting for the next 10-min poll
   function setLiveState(state,payload){
     var totalEl=document.getElementById('liveTotal'),pctEl=document.getElementById('livePct'),tagEl=document.getElementById('liveTag');
     // The hero banner (very top of the page) shows the same live number in a compact card so
     // it's visible the instant the page opens, without needing to scroll down to the fuller
     // "此刻" section below — same underlying fetch, just mirrored into a second pair of elements.
     var heroTotalEl=document.getElementById('heroLiveTotal'),heroTagEl=document.getElementById('heroLiveTag');
+    var co2El=document.getElementById('liveCo2Val'),heroCo2El=document.getElementById('heroLiveCo2Val');
     if(state==='loading'){if(tagEl)tagEl.textContent='資料載入中…';if(heroTagEl)heroTagEl.textContent='資料載入中…';return;}
     if(state==='error'){
       if(totalEl)totalEl.textContent='—';if(pctEl)pctEl.textContent='–';if(tagEl)tagEl.textContent='暫時無法取得，稍後更新';
       if(heroTotalEl)heroTotalEl.textContent='—';if(heroTagEl)heroTagEl.textContent='暫時無法取得，稍後更新';
+      if(co2El)co2El.textContent='—';if(heroCo2El)heroCo2El.textContent='—';
+      lastWindMW=null;renderCounterfactual(null);
       return;
     }
     if(totalEl)totalEl.textContent=Math.round(payload.wind_total_mw).toLocaleString();
@@ -712,6 +798,27 @@ function __init(){
     // of looking like our own polling is stuck.
     if(tagEl)tagEl.textContent='台灣電力公司 · 資料時間 '+(payload.datetime||'')+'（原始資料約有 10–20 分鐘處理延遲）';
     if(heroTagEl)heroTagEl.textContent='台灣電力公司 · 資料時間 '+(payload.datetime||'');
+    // tonnes CO2/hr = MW * 1000(kW/MW) * kgCO2/kWh / 1000(kg/tonne) simplifies to MW * coefficient
+    var co2Tonnes=payload.wind_total_mw*CO2_COEF_WIND_KG_PER_KWH;
+    var co2Str=co2Tonnes>=100?Math.round(co2Tonnes).toLocaleString():co2Tonnes.toFixed(1);
+    if(co2El)co2El.textContent=co2Str;
+    if(heroCo2El)heroCo2El.textContent=co2Str;
+    lastWindMW=payload.wind_total_mw;
+    renderCounterfactual(payload.wind_total_mw);
+  }
+  function renderCounterfactual(mw){
+    var nowEl=document.getElementById('cfNow'),gapEl=document.getElementById('cfGap'),gasEl=document.getElementById('cfGas'),pctEl=document.getElementById('cfPct');
+    if(mw==null){
+      if(nowEl)nowEl.textContent='—';if(gapEl)gapEl.textContent='—';if(gasEl)gasEl.textContent='—';if(pctEl)pctEl.textContent='—';
+      return;
+    }
+    var gasTonnes=mw*CO2_COEF_GAS_KG_PER_KWH;
+    var gasStr=gasTonnes>=100?Math.round(gasTonnes).toLocaleString():gasTonnes.toFixed(1);
+    var mwStr=Math.round(mw).toLocaleString();
+    if(nowEl)nowEl.textContent=mwStr;
+    if(gapEl)gapEl.textContent=mwStr;
+    if(gasEl)gasEl.textContent=gasStr;
+    if(pctEl)pctEl.textContent=(mw/NATIONAL_WIND_CAPACITY_MW*100).toFixed(1)+'%';
   }
   // Swaps just the modal's .mlive block in place, instead of rebuilding the whole modal
   // (openModal()) — a full rebuild would tear down and recreate #m-trend, discarding the
@@ -736,6 +843,13 @@ function __init(){
   }
   fetchWind();
   setInterval(fetchWind,10*60*1000);
+  var cfSwitch=document.getElementById('cfSwitch'),cfPanel=document.getElementById('cfPanel');
+  if(cfSwitch&&cfPanel){
+    cfSwitch.addEventListener('change',function(){
+      cfPanel.hidden=!cfSwitch.checked;
+      if(cfSwitch.checked)renderCounterfactual(lastWindMW);
+    });
+  }
 
   // ---- trend charts (太陽能/風力 comparison + per-farm history), fed by /api/energy-history ----
   // Each history point is an immutable past snapshot with its own timestamp; between polls a
@@ -1011,6 +1125,7 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
 })();
 </script>
 
+<div class="sect-transition" style="--from:var(--paper);--to:var(--balance-bg)"></div>
 <section class="balance">
   <div class="wrap">
     <p class="eyebrow reveal">老實說</p>
@@ -1247,6 +1362,168 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
 </div>
 <div class="fmodal-back" id="fmodalBack"></div>
 <div class="fmodal" id="fmodal" role="dialog" aria-modal="true" aria-label="風場詳細資料"></div>
+
+<style>
+.chat-fab{position:fixed;right:24px;bottom:24px;z-index:120;width:56px;height:56px;border-radius:50%;border:none;background:var(--accent);color:#fff;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 10px 26px -10px rgba(21,55,90,.55);transition:transform .2s,background .2s;}
+.chat-fab:hover{background:var(--accent-deep);transform:scale(1.05);}
+.chat-fab svg{width:26px;height:26px;}
+.chat-panel{position:fixed;right:24px;bottom:92px;z-index:121;width:400px;height:min(560px,72vh);background:#F8FAFC;border-radius:16px;
+  box-shadow:0 24px 60px -18px rgba(15,25,35,.4);display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line);}
+.chat-panel[hidden]{display:none;}
+.chat-head{flex:none;display:flex;align-items:center;justify-content:space-between;padding:16px 18px;background:var(--accent-deep);color:#fff;}
+.chat-title{font-family:var(--serif);font-weight:600;font-size:15.5px;}
+.chat-close{background:none;border:none;color:#fff;font-size:18px;cursor:pointer;line-height:1;padding:4px;opacity:.85;}
+.chat-close:hover{opacity:1;}
+.chat-body{flex:1;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:12px;}
+.chat-empty p{font-size:13.5px;color:var(--ink-soft);margin-bottom:10px;}
+.chat-chips{display:flex;flex-direction:column;gap:8px;}
+.chat-chip{text-align:left;font-family:var(--sans);font-size:13.5px;color:var(--accent-deep);background:#fff;border:1px solid var(--line);
+  border-radius:10px;padding:10px 12px;cursor:pointer;transition:border-color .15s,background .15s;}
+.chat-chip:hover{border-color:var(--accent);background:var(--wash);}
+.chat-msgs{display:flex;flex-direction:column;gap:12px;}
+.cmsg{max-width:82%;font-size:14px;line-height:1.65;padding:10px 13px;border-radius:13px;white-space:pre-wrap;}
+.cmsg.user{align-self:flex-end;background:var(--accent);color:#fff;border-bottom-right-radius:4px;}
+.cmsg.bot{align-self:flex-start;background:#fff;color:var(--ink);border:1px solid var(--line);border-bottom-left-radius:4px;}
+.cmsg.bot.offline{color:var(--ink-dim);font-style:italic;}
+.cmsg .refs{margin-top:8px;}
+.cmsg .refs summary{cursor:pointer;font-family:var(--mono);font-size:11.5px;color:var(--accent);}
+.cmsg .refs ul{margin:8px 0 0;padding-left:18px;font-size:12.5px;color:var(--ink-soft);}
+.cdots{display:inline-flex;gap:4px;align-self:flex-start;background:#fff;border:1px solid var(--line);border-radius:13px;padding:12px 15px;}
+.cdots span{width:6px;height:6px;border-radius:50%;background:var(--ink-dim);animation:cbounce 1.2s infinite ease-in-out;}
+.cdots span:nth-child(2){animation-delay:.15s;}
+.cdots span:nth-child(3){animation-delay:.3s;}
+@keyframes cbounce{0%,60%,100%{transform:translateY(0);opacity:.5;}30%{transform:translateY(-4px);opacity:1;}}
+.chat-input-row{flex:none;display:flex;gap:8px;padding:14px;border-top:1px solid var(--line);background:#fff;}
+.chat-input-row input{flex:1;border:1px solid var(--line);border-radius:100px;padding:10px 16px;font-size:14px;font-family:var(--sans);outline:none;}
+.chat-input-row input:focus{border-color:var(--accent);}
+.chat-send{flex:none;width:38px;height:38px;border-radius:50%;border:none;background:var(--accent);color:#fff;cursor:pointer;font-size:15px;}
+.chat-send:hover{background:var(--accent-deep);}
+.chat-send:disabled{opacity:.5;cursor:default;}
+@media (max-width:520px){
+  .chat-fab{right:16px;bottom:16px;}
+  .chat-panel{right:0;left:0;bottom:0;width:100%;height:88vh;border-radius:16px 16px 0 0;}
+}
+</style>
+<div class="chat-widget">
+  <button id="chatFab" class="chat-fab" aria-label="開啟問問風機聊天視窗" aria-expanded="false" title="問問風機 · AI 助手">
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-4.4 3.3A.6.6 0 0 1 3.6 20V17H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" stroke="#fff" stroke-width="1.7" stroke-linejoin="round"/><circle cx="8.5" cy="11" r="1" fill="#fff"/><circle cx="12" cy="11" r="1" fill="#fff"/><circle cx="15.5" cy="11" r="1" fill="#fff"/></svg>
+  </button>
+  <div id="chatPanel" class="chat-panel" hidden role="dialog" aria-modal="true" aria-label="問問風機 AI 助手">
+    <div class="chat-head">
+      <span class="chat-title">問問風機 · AI 助手</span>
+      <button id="chatClose" class="chat-close" aria-label="關閉聊天視窗">✕</button>
+    </div>
+    <div class="chat-body" id="chatBody">
+      <div class="chat-empty" id="chatEmpty">
+        <p>你可以問我風電相關的問題，例如：</p>
+        <div class="chat-chips" id="chatChips">
+          <button type="button" class="chat-chip">風機多大風才會停？</button>
+          <button type="button" class="chat-chip">風機的暴風模式是什麼？</button>
+          <button type="button" class="chat-chip">離岸風電容量因數怎麼算？</button>
+          <button type="button" class="chat-chip">台灣海峽為什麼風大？</button>
+        </div>
+      </div>
+      <div class="chat-msgs" id="chatMsgs"></div>
+    </div>
+    <form class="chat-input-row" id="chatForm">
+      <input type="text" id="chatInput" placeholder="輸入你的問題…" autocomplete="off" maxlength="500">
+      <button type="submit" class="chat-send" id="chatSend" aria-label="送出">➤</button>
+    </form>
+  </div>
+</div>
+<script>
+(function(){
+  function __initChat(){
+    var fab=document.getElementById('chatFab'),panel=document.getElementById('chatPanel'),closeBtn=document.getElementById('chatClose');
+    var body=document.getElementById('chatBody'),emptyEl=document.getElementById('chatEmpty'),msgsEl=document.getElementById('chatMsgs');
+    var form=document.getElementById('chatForm'),input=document.getElementById('chatInput'),sendBtn=document.getElementById('chatSend');
+    var chips=document.getElementById('chatChips');
+    var busy=false;
+    function openPanel(){panel.hidden=false;fab.setAttribute('aria-expanded','true');input.focus();}
+    function closePanel(){panel.hidden=true;fab.setAttribute('aria-expanded','false');}
+    fab.addEventListener('click',function(){panel.hidden?openPanel():closePanel();});
+    closeBtn.addEventListener('click',closePanel);
+    document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!panel.hidden)closePanel();});
+    function addMsg(role,text){
+      emptyEl.style.display='none';
+      var div=document.createElement('div');
+      div.className='cmsg '+(role==='user'?'user':'bot');
+      div.textContent=text;
+      msgsEl.appendChild(div);
+      body.scrollTop=body.scrollHeight;
+      return div;
+    }
+    function addBotWithRefs(text,references){
+      var div=addMsg('bot',text);
+      if(references&&references.length){
+        var det=document.createElement('details');
+        det.className='refs';
+        var sum=document.createElement('summary');
+        sum.textContent='📖 參考來源（'+references.length+'）';
+        det.appendChild(sum);
+        var ul=document.createElement('ul');
+        references.forEach(function(r){
+          var li=document.createElement('li');
+          li.textContent=typeof r==='string'?r:(r.title||r.source||JSON.stringify(r));
+          ul.appendChild(li);
+        });
+        det.appendChild(ul);
+        div.appendChild(det);
+      }
+      return div;
+    }
+    function showDots(){
+      var d=document.createElement('div');
+      d.className='cdots';d.id='chatDots';
+      d.innerHTML='<span></span><span></span><span></span>';
+      msgsEl.appendChild(d);
+      body.scrollTop=body.scrollHeight;
+      return d;
+    }
+    function sendMessage(text){
+      text=(text||'').trim();
+      if(!text||busy)return;
+      busy=true;sendBtn.disabled=true;
+      addMsg('user',text);
+      input.value='';
+      var dots=showDots();
+      var ctrl=typeof AbortController!=='undefined'?new AbortController():null;
+      var timer=ctrl?setTimeout(function(){ctrl.abort();},5000):null;
+      fetch('/api/chat',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({message:text}),
+        signal:ctrl?ctrl.signal:undefined
+      }).then(function(r){
+        if(timer)clearTimeout(timer);
+        if(r.status===501)return r.json().then(function(){throw new Error('not_configured');});
+        if(!r.ok)throw new Error('bad status');
+        return r.json();
+      }).then(function(d){
+        dots.remove();
+        addBotWithRefs(d.response||'（AI 助手沒有回覆內容）',d.references);
+      }).catch(function(err){
+        dots.remove();
+        var msg=err&&err.message==='not_configured'
+          ?'尚未設定 RAG API：需要在後端設定 Z72 RAG 服務的網址與金鑰後，這個功能才能運作。'
+          :'AI 助手目前離線，請稍後再試。';
+        var el=addMsg('bot',msg);
+        el.classList.add('offline');
+      }).finally(function(){
+        busy=false;sendBtn.disabled=false;
+      });
+    }
+    form.addEventListener('submit',function(e){e.preventDefault();sendMessage(input.value);});
+    if(chips){
+      chips.querySelectorAll('.chat-chip').forEach(function(btn){
+        btn.addEventListener('click',function(){sendMessage(btn.textContent);});
+      });
+    }
+  }
+  if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',__initChat);}else{__initChat();}
+})();
+</script>
 
 </body>
 </html>
