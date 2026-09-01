@@ -1489,7 +1489,8 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       input.value='';
       var dots=showDots();
       var ctrl=typeof AbortController!=='undefined'?new AbortController():null;
-      var timer=ctrl?setTimeout(function(){ctrl.abort();},5000):null;
+      // RAG 後端常見回應時間 5~16 秒（見其實測基準），逾時設寬一點避免正常回答被誤判離線
+      var timer=ctrl?setTimeout(function(){ctrl.abort();},30000):null;
       fetch('/api/chat',{
         method:'POST',
         headers:{'Content-Type':'application/json'},
@@ -1506,7 +1507,7 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
       }).catch(function(err){
         dots.remove();
         var msg=err&&err.message==='not_configured'
-          ?'尚未設定 RAG API：需要在後端設定 Z72 RAG 服務的網址與金鑰後，這個功能才能運作。'
+          ?'尚未設定 RAG API：需要在後端設定 RAG_API_URL 與 RAG_API_KEY 後，這個功能才能運作。'
           :'AI 助手目前離線，請稍後再試。';
         var el=addMsg('bot',msg);
         el.classList.add('offline');
