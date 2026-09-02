@@ -146,9 +146,15 @@ svg text:not([font-weight]){font-family:var(--mono);}
 .balance{padding:130px 0;text-align:center;background:var(--balance-bg);border-top:1px solid var(--line);}
 .balance .wrap{max-width:780px;}
 .srcsec{padding:110px 0 0;border-top:1px solid var(--line);background:var(--surface);}
-.srclist{columns:2;column-gap:50px;margin-top:28px;font-size:15px;color:var(--ink-soft);line-height:2;}
-.srclist span{display:block;break-inside:avoid;}
-.srclist b{color:var(--ink);font-family:var(--mono);font-size:13px;margin-right:8px;font-weight:500;}
+.srccards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:28px;}
+.srccard{display:block;border:1px solid var(--line);border-radius:14px;background:var(--paper);padding:18px 20px;text-decoration:none;transition:border-color .2s,transform .2s,box-shadow .2s;}
+a.srccard:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow:0 14px 30px -22px rgba(21,55,90,.45);}
+.srccard.nolink{cursor:default;}
+.sc-name{font-family:var(--mono);font-weight:500;font-size:13px;color:var(--ink);}
+.sc-desc{font-family:var(--sans);font-size:13.5px;color:var(--ink-soft);margin-top:7px;line-height:1.65;}
+.sc-go{display:inline-block;margin-top:12px;font-family:var(--mono);font-size:11.5px;color:var(--accent);}
+@media (max-width:900px){.srccards{grid-template-columns:repeat(2,1fr);}}
+@media (max-width:520px){.srccards{grid-template-columns:1fr;}}
 .disclaimer{margin-top:40px;font-size:13.5px;color:var(--ink-dim);line-height:1.85;border-top:1px solid var(--line);padding-top:24px;max-width:80ch;}
 .foot{border-top:1px solid var(--line);margin-top:56px;padding:28px 0 64px;font-family:var(--mono);font-size:12px;color:var(--ink-dim);}
 
@@ -166,7 +172,6 @@ svg text:not([font-weight]){font-family:var(--mono);}
   .stats{grid-template-columns:1fr;gap:22px;}
   .cgrid{grid-template-columns:1fr;gap:32px;}
   .pipe{grid-template-columns:1fr 1fr;}.pipe::before{display:none;}
-  .srclist{columns:1;}
   .nav-links{gap:15px;font-size:12px;}.nav-links a:nth-child(n+4){display:none;}
 }
 @media (max-width:520px){.pipe{grid-template-columns:1fr;}}
@@ -1338,13 +1343,36 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
   <div class="wrap">
     <p class="eyebrow reveal">資料與查核</p>
     <h2 class="reveal">所有數字，都看得到出處</h2>
-    <div class="srclist reveal">
-      <span><b>能源署</b>能源統計資料查詢系統（ESIST）：裝置容量、發電量</span>
-      <span><b>data.gov.tw</b>政府資料開放平臺：風力與再生能源資料集</span>
-      <span><b>台電</b>各機組發電量與即時發電資訊</span>
-      <span><b>能源署</b>歷年躉購費率公告、區塊開發容量分配作業要點</span>
-      <span><b>單一窗口</b>風力發電單一服務窗口：測風塔風速資料</span>
-      <span><b>BNEF</b>BloombergNEF：全球離岸風電新增裝置容量排名</span>
+    <div class="srccards reveal">
+      <a class="srccard" href="https://www.esist.org.tw" target="_blank" rel="noopener">
+        <div class="sc-name">能源署 ESIST</div>
+        <div class="sc-desc">能源統計資料查詢系統：裝置容量、發電量</div>
+        <span class="sc-go">前往 →</span>
+      </a>
+      <a class="srccard" href="https://data.gov.tw" target="_blank" rel="noopener">
+        <div class="sc-name">data.gov.tw</div>
+        <div class="sc-desc">政府資料開放平臺：風力與再生能源資料集</div>
+        <span class="sc-go">前往 →</span>
+      </a>
+      <a class="srccard" href="https://www.taipower.com.tw" target="_blank" rel="noopener">
+        <div class="sc-name">台電</div>
+        <div class="sc-desc">各機組發電量與即時發電資訊</div>
+        <span class="sc-go">前往 →</span>
+      </a>
+      <a class="srccard" href="https://www.esist.org.tw" target="_blank" rel="noopener">
+        <div class="sc-name">能源署</div>
+        <div class="sc-desc">歷年躉購費率公告、區塊開發容量分配作業要點</div>
+        <span class="sc-go">前往 →</span>
+      </a>
+      <div class="srccard nolink">
+        <div class="sc-name">風力單一窗口</div>
+        <div class="sc-desc">風力發電單一服務窗口：測風塔風速資料</div>
+      </div>
+      <a class="srccard" href="https://about.bnef.com" target="_blank" rel="noopener">
+        <div class="sc-name">BNEF</div>
+        <div class="sc-desc">BloombergNEF：全球離岸風電新增裝置容量排名</div>
+        <span class="sc-go">前往 →</span>
+      </a>
     </div>
     <p class="disclaimer">本網站為「115 年度大專院校能源開放資料創意競賽—用 AI．懂能源」之參賽作品示意，內容僅供教育與公共溝通用途；所有數據以官方最新公告為準。AI 工具用於資料整理、摘要、文字潤飾與視覺設計，數據均經團隊回查官方來源後呈現。｜首頁照片：總統府 Flickr「總統出席海洋離岸風場啟動典禮」（政府公開影像；使用請依原始授權標示出處）。</p>
     <div class="foot">© 2026 破風計畫 · 學生競賽作品 · 用 AI．懂能源</div>
