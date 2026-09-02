@@ -388,6 +388,7 @@ svg text:not([font-weight]){font-family:var(--mono);}
 .map-wrap svg{display:block;width:100%;height:auto;max-height:64vh;}
 .mk{cursor:pointer;transition:stroke .2s,stroke-width .2s,transform .15s ease;transform-box:fill-box;transform-origin:center;}
 .mk:hover{transform:scale(1.7);stroke-width:2.4;}
+.mk:active{transform:scale(1.5);}
 .legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:8px;padding:0 6px;font-family:var(--mono);font-size:11.5px;color:var(--ink-soft);}
 .legend span{display:inline-flex;align-items:center;gap:6px;}
 .legend i{width:10px;height:10px;border-radius:50%;display:inline-block;}
@@ -412,6 +413,45 @@ svg text:not([font-weight]){font-family:var(--mono);}
 @media (max-width:1100px){.farms{grid-template-columns:repeat(4,1fr);}}
 @media (max-width:820px){.farms{grid-template-columns:repeat(3,1fr);}}
 @media (max-width:560px){.farms{grid-template-columns:repeat(2,1fr);}}
+
+/* 風場排行（地圖/卡片以外的第三種檢視） */
+.frank-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:28px;}
+.frtab{font-family:var(--mono);font-size:12px;color:var(--ink-soft);background:var(--surface);border:1px solid var(--line);border-radius:100px;padding:7px 15px;cursor:pointer;transition:all .2s;}
+.frtab:hover{border-color:var(--accent);color:var(--accent);}
+.frtab.active{background:var(--accent-deep);border-color:var(--accent-deep);color:#fff;}
+.farms.rank-mode{display:flex;flex-direction:column;gap:8px;margin-top:18px;}
+.frank-group-head{font-family:var(--serif);font-weight:600;font-size:14.5px;color:var(--ink);margin:18px 0 4px;padding-top:14px;border-top:1px solid var(--line);}
+.frank-group-head:first-child{margin-top:0;padding-top:0;border-top:none;}
+.frank-row{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:10px 14px;cursor:pointer;transition:border-color .2s;}
+.frank-row:hover{border-color:var(--accent);}
+.frank-row:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+.frank-row.na{opacity:.55;}
+.frank-rank{font-family:var(--mono);font-size:12px;color:var(--ink-dim);width:20px;flex:none;text-align:right;}
+.frank-name{font-family:var(--serif);font-size:14px;color:var(--ink);flex:0 0 180px;line-height:1.3;}
+.frank-bar-wrap{flex:1;height:8px;background:var(--surface-2);border-radius:100px;overflow:hidden;min-width:50px;}
+.frank-bar{display:block;height:100%;border-radius:100px;transition:width .5s ease;}
+.frank-val{font-family:var(--mono);font-size:12.5px;color:var(--ink-soft);width:80px;flex:none;text-align:right;}
+@media (max-width:640px){.frank-name{flex-basis:104px;font-size:12.5px;}.frank-val{width:60px;font-size:11px;}}
+
+/* 此刻總出力旁的小趨勢線 */
+.hero-live-num{display:flex;align-items:center;flex-wrap:wrap;}
+.live-spark{display:inline-block;vertical-align:middle;margin-left:14px;}
+
+/* 折線圖 hover 提示框 */
+.chart-wrap{position:relative;}
+.trend-tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;font-family:var(--mono);font-size:11.5px;padding:6px 10px;border-radius:8px;transform:translate(-50%,-8px);white-space:nowrap;opacity:0;transition:opacity .15s;z-index:5;top:0;}
+.trend-tip.on{opacity:1;}
+
+/* 手機版：導覽改可橫向滑動的 pill，全部連結都顯示，並標示目前所在區塊 */
+@media (max-width:640px){
+  .nav-links{display:flex;overflow-x:auto;-webkit-overflow-scrolling:touch;gap:8px;scrollbar-width:none;padding-bottom:2px;}
+  .nav-links::-webkit-scrollbar{display:none;}
+  .nav-links a,.nav-links a:nth-child(n+4){display:block;flex:none;white-space:nowrap;font-family:var(--mono);font-size:12px;padding:6px 13px;border:1px solid var(--line);border-radius:100px;background:var(--surface);}
+  .nav-links a.active{background:var(--accent-deep);border-color:var(--accent-deep);color:#fff;}
+}
+
+/* 手機版：逐月圖只顯示 1/4/7/10 月標籤，避免擠成一團 */
+@media (max-width:640px){.mo-lbl.mo-minor{display:none;}}
 @media (max-width:900px){.live-top{grid-template-columns:1fr;gap:30px;}}
 /* #live only — #compare shares .live but stays on the light "paper" background */
 #live{background:var(--ink);}
@@ -436,7 +476,7 @@ svg text:not([font-weight]){font-family:var(--mono);}
     <h2 class="reveal">現在，台灣的風正在發電</h2>
     <div class="live-top">
       <div class="live-now reveal">
-        <div class="huge"><span id="liveTotal">···</span><span class="u">MW</span></div>
+        <div class="huge"><span id="liveTotal">···</span><span class="u">MW</span><svg class="live-spark" id="liveSpark" width="80" height="24" viewBox="0 0 80 24" role="img" aria-label="近期出力趨勢小圖"></svg></div>
         <div class="sub" id="liveSub">全台風力（陸域＋離岸）的<b>此刻總出力</b>，約為全國風力累計裝置容量的 <span id="livePct">–</span>。你讀到這裡的同時，海上的葉片仍在轉。</div>
         <span class="live-tag"><span class="pulse"></span><span id="liveTag">資料載入中…</span></span>
         <div class="live-co2" id="liveCo2" title="估算方式：即時風力出力(MW)×1,000×0.495 kgCO₂/kWh。係數來源：台灣電力公司 2023 年度電力排碳係數公告，屬已知常數換算、非模擬或推估數字。">🌿 ≈ 此刻每小時減少約 <b id="liveCo2Val">···</b> 噸 CO₂ 排放</div>
@@ -460,6 +500,13 @@ svg text:not([font-weight]){font-family:var(--mono);}
       </div>
     </div>
     <div style="margin-top:22px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;"><button class="explore-btn" id="exploreBtn">衛星影像・詳細探索 ↗</button><p class="maphint">點地圖上任一風場看詳細資料，或點空白海域展開衛星影像。</p></div>
+    <div class="frank-tabs" id="farmViewTabs" role="tablist" aria-label="風場檢視方式">
+      <button class="frtab active" data-view="cards" role="tab" aria-selected="true">卡片檢視</button>
+      <button class="frtab" data-view="cap" role="tab" aria-selected="false">依裝置容量排行</button>
+      <button class="frtab" data-view="live" role="tab" aria-selected="false">依此刻出力排行</button>
+      <button class="frtab" data-view="cf" role="tab" aria-selected="false">依此刻容量因數排行</button>
+      <button class="frtab" data-view="offtake" role="tab" aria-selected="false">依售電對象</button>
+    </div>
     <div class="farms" id="farms"></div>
     <p class="disclaimer" style="margin-top:34px;">風場基本資料整理自經濟部能源署與各開發商公開資訊，容量與時程以官方公告為準。各風場「即時發電量」取自台灣電力公司「各機組發電量即時資訊」中對應機組之數值（每 10 分鐘更新）；台電未單獨列出者則標示「未取得」，本站不以模擬或推估數字填補。大彰化西南二階及西北為企業購售電合約（台積電）之綠電，其發電雖併入電網、但非台電購電範圍。「此刻」全國風力總出力數值同樣來自台灣電力公司「各機組發電量即時資訊」，每 10 分鐘更新一次；數值由台電調度即時系統取得，可能因系統維護、傳輸等因素與實際值有些許誤差，以台電正式公佈為準。占比分母採全國風力累計裝置容量（陸域＋離岸）4,624 MW，資料來源為經濟部能源署「能源統計月報」（2026 年 2 月）。地圖座標為概略位置、僅供示意。</p>
   </div>
@@ -523,7 +570,10 @@ svg text:not([font-weight]){font-family:var(--mono);}
       <div class="panel reveal">
         <div class="ct">全台太陽能 vs 風力 即時發電量</div>
         <div class="cs" id="compareSub">資料載入中…</div>
-        <svg class="cmp-svg" id="compareChart" viewBox="0 0 380 190" role="img" aria-label="太陽能與風力即時發電量近期趨勢折線圖，最近6筆採樣"></svg>
+        <div class="chart-wrap">
+          <svg class="cmp-svg" id="compareChart" viewBox="0 0 380 190" role="img" aria-label="太陽能與風力即時發電量近期趨勢折線圖，最近6筆採樣"></svg>
+          <div class="trend-tip" id="compareTip"></div>
+        </div>
         <div class="cmp-legend">
           <span class="item"><i style="background:#E0952B"></i>太陽能 此刻 <b id="compareSolarNow">–</b><span>MW</span></span>
           <span class="item"><i style="background:#15619E"></i>風力 此刻 <b id="compareWindNow">–</b><span>MW</span></span>
@@ -621,18 +671,18 @@ svg text:not([font-weight]){font-family:var(--mono);}
         <text x="714.5" y="110.8" font-size="9.5" font-weight="700" text-anchor="middle" fill="#0E4A7C">20.6%</text>
         <text x="787.3" y="31.3" font-size="9.5" font-weight="700" text-anchor="middle" fill="#0E4A7C">44.8%</text>
         <text x="860.0" y="36.5" font-size="9.5" font-weight="700" text-anchor="middle" fill="#0E4A7C">43.2%</text>
-        <text x="60.0" y="208" font-size="11" text-anchor="middle" fill="#8593A0">1月</text>
-        <text x="132.7" y="208" font-size="11" text-anchor="middle" fill="#8593A0">2月</text>
-        <text x="205.5" y="208" font-size="11" text-anchor="middle" fill="#8593A0">3月</text>
-        <text x="278.2" y="208" font-size="11" text-anchor="middle" fill="#8593A0">4月</text>
-        <text x="350.9" y="208" font-size="11" text-anchor="middle" fill="#8593A0">5月</text>
-        <text x="423.6" y="208" font-size="11" text-anchor="middle" fill="#8593A0">6月</text>
-        <text x="496.4" y="208" font-size="11" text-anchor="middle" fill="#8593A0">7月</text>
-        <text x="569.1" y="208" font-size="11" text-anchor="middle" fill="#8593A0">8月</text>
-        <text x="641.8" y="208" font-size="11" text-anchor="middle" fill="#8593A0">9月</text>
-        <text x="714.5" y="208" font-size="11" text-anchor="middle" fill="#8593A0">10月</text>
-        <text x="787.3" y="208" font-size="11" text-anchor="middle" fill="#8593A0">11月</text>
-        <text x="860.0" y="208" font-size="11" text-anchor="middle" fill="#8593A0">12月</text>
+        <text class="mo-lbl" x="60.0" y="208" font-size="11" text-anchor="middle" fill="#8593A0">1月</text>
+        <text class="mo-lbl mo-minor" x="132.7" y="208" font-size="11" text-anchor="middle" fill="#8593A0">2月</text>
+        <text class="mo-lbl mo-minor" x="205.5" y="208" font-size="11" text-anchor="middle" fill="#8593A0">3月</text>
+        <text class="mo-lbl" x="278.2" y="208" font-size="11" text-anchor="middle" fill="#8593A0">4月</text>
+        <text class="mo-lbl mo-minor" x="350.9" y="208" font-size="11" text-anchor="middle" fill="#8593A0">5月</text>
+        <text class="mo-lbl mo-minor" x="423.6" y="208" font-size="11" text-anchor="middle" fill="#8593A0">6月</text>
+        <text class="mo-lbl" x="496.4" y="208" font-size="11" text-anchor="middle" fill="#8593A0">7月</text>
+        <text class="mo-lbl mo-minor" x="569.1" y="208" font-size="11" text-anchor="middle" fill="#8593A0">8月</text>
+        <text class="mo-lbl mo-minor" x="641.8" y="208" font-size="11" text-anchor="middle" fill="#8593A0">9月</text>
+        <text class="mo-lbl" x="714.5" y="208" font-size="11" text-anchor="middle" fill="#8593A0">10月</text>
+        <text class="mo-lbl mo-minor" x="787.3" y="208" font-size="11" text-anchor="middle" fill="#8593A0">11月</text>
+        <text class="mo-lbl mo-minor" x="860.0" y="208" font-size="11" text-anchor="middle" fill="#8593A0">12月</text>
       </svg>
       <div class="szn-legend">
         <span><i style="background:#E0952B"></i>太陽能</span>
@@ -685,16 +735,81 @@ function __init(){
   function my(a){return 22+(LATMAX-a)/(LATMAX-LATMIN)*656;}
 
   var mkEl=document.getElementById('markers');
-  if(mkEl){mkEl.innerHTML=FARMS.map(function(f){var r=Math.max(5.5,Math.sqrt(f.cap)/2.3);return '<circle class="mk" data-id="'+f.id+'" cx="'+mx(f.lng).toFixed(1)+'" cy="'+my(f.lat).toFixed(1)+'" r="'+r.toFixed(1)+'" fill="'+STC[f.status]+'" fill-opacity="0.82" stroke="#fff" stroke-width="1.5"><title>'+f.name+'（'+f.cap+' MW）</title></circle>';}).join('');}
+  if(mkEl){mkEl.innerHTML=FARMS.map(function(f){var r=Math.max(6.5,Math.sqrt(f.cap)/2.3);return '<circle class="mk" data-id="'+f.id+'" cx="'+mx(f.lng).toFixed(1)+'" cy="'+my(f.lat).toFixed(1)+'" r="'+r.toFixed(1)+'" fill="'+STC[f.status]+'" fill-opacity="0.82" stroke="#fff" stroke-width="1.5"><title>'+f.name+'（'+f.cap+' MW）</title></circle>';}).join('');}
 
   var farmsEl=document.getElementById('farms');
-  if(farmsEl){
+  // 「此刻出力」的判斷順序跟 liveBlockHTML()（風場詳情彈窗）保持一致：優先用歷史採樣的
+  // 最新一筆（跟趨勢圖的最右邊那個點對得上），沒有的話才退回 /api/wind-total 這次抓到的值。
+  function getLiveMw(f){
+    if(!f.liveEligible)return null;
+    var lastPoint=lastHistoryPoints.length?lastHistoryPoints[lastHistoryPoints.length-1]:null;
+    var histVal=lastPoint&&lastPoint.farms&&typeof lastPoint.farms[f.id]==='number'?lastPoint.farms[f.id]:null;
+    if(histVal!==null)return histVal;
+    var live=FARM_LIVE[f.id];
+    return live&&typeof live.mw==='number'?live.mw:null;
+  }
+  var RANK_DIMS={
+    cap:{get:function(f){return f.cap;},fmt:function(v){return v.toLocaleString()+' MW';}},
+    live:{get:function(f){return getLiveMw(f);},fmt:function(v){return v.toFixed(0)+' MW';}},
+    cf:{get:function(f){var mw=getLiveMw(f);return mw==null?null:mw/f.cap*100;},fmt:function(v){return v.toFixed(0)+'%';}}
+  };
+  var farmView='cards'; // 'cards' | 'cap' | 'live' | 'cf' | 'offtake'
+  function renderFarmCards(){
+    if(!farmsEl)return;
+    farmsEl.classList.remove('rank-mode');
     farmsEl.innerHTML=FARMS.map(function(f){
       var cppaBadge=f.cppa?'<span class="badge-cppa">企業購電 · '+f.buyer+'</span>':'';
       return '<div class="fcard'+(f.status==="dev"?" off":"")+'" data-id="'+f.id+'" tabindex="0" role="button"><div class="fh"><span class="st" style="background:'+STC[f.status]+'"></span><div class="fn">'+f.name+'</div></div><div class="fout"><span class="v">'+f.cap+'</span><span class="u">MW 裝置容量</span></div><div class="fsub">'+f.offtake+'</div>'+cppaBadge+'</div>';
     }).join('');
-    farmsEl.addEventListener('click',function(e){var c=e.target.closest('.fcard');if(c)openModal(c.getAttribute('data-id'));});
-    farmsEl.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){var c=e.target.closest('.fcard');if(c){e.preventDefault();openModal(c.getAttribute('data-id'));}}});
+  }
+  function frankRowHTML(f,rank,val,fmt){
+    if(val==null){
+      return '<div class="frank-row na" data-id="'+f.id+'" tabindex="0" role="button"><span class="frank-rank">–</span><span class="frank-name">'+f.name+'</span><span class="frank-bar-wrap"></span><span class="frank-val">未取得</span></div>';
+    }
+    return '<div class="frank-row" data-id="'+f.id+'" tabindex="0" role="button"><span class="frank-rank">'+rank+'</span><span class="frank-name">'+f.name+'</span><span class="frank-bar-wrap"><span class="frank-bar" style="width:'+val.pct.toFixed(0)+'%;background:'+STC[f.status]+'"></span></span><span class="frank-val">'+fmt(val.v)+'</span></div>';
+  }
+  function renderFarmRank(dim){
+    if(!farmsEl)return;
+    farmsEl.classList.add('rank-mode');
+    var d=RANK_DIMS[dim],withVal=[],without=[];
+    FARMS.forEach(function(f){var v=d.get(f);(typeof v==='number'?withVal:without).push([f,v]);});
+    withVal.sort(function(a,b){return b[1]-a[1];});
+    var maxV=withVal.length?withVal[0][1]:1;
+    var rows=withVal.map(function(pair,i){return frankRowHTML(pair[0],i+1,{v:pair[1],pct:Math.max(4,pair[1]/maxV*100)},d.fmt);}).join('');
+    var naRows=without.map(function(pair){return frankRowHTML(pair[0],null,null,d.fmt);}).join('');
+    farmsEl.innerHTML=rows+naRows;
+  }
+  function renderFarmOfftake(){
+    if(!farmsEl)return;
+    farmsEl.classList.add('rank-mode');
+    function group(title,list){
+      if(!list.length)return'';
+      var maxV=Math.max.apply(null,list.map(function(f){return f.cap;}));
+      var rows=list.map(function(f,i){return frankRowHTML(f,i+1,{v:f.cap,pct:Math.max(4,f.cap/maxV*100)},function(v){return v.toLocaleString()+' MW';});}).join('');
+      return '<div class="frank-group-head">'+title+'</div>'+rows;
+    }
+    var cppa=FARMS.filter(function(f){return f.cppa;}).sort(function(a,b){return b.cap-a.cap;});
+    var others=FARMS.filter(function(f){return !f.cppa;}).sort(function(a,b){return b.cap-a.cap;});
+    farmsEl.innerHTML=group('企業購電（台積電 CPPA）',cppa)+group('台電購電／自有機組',others);
+  }
+  function renderFarmsView(){
+    if(farmView==='cards')renderFarmCards();
+    else if(farmView==='offtake')renderFarmOfftake();
+    else renderFarmRank(farmView);
+  }
+  if(farmsEl){
+    renderFarmsView();
+    farmsEl.addEventListener('click',function(e){var c=e.target.closest('.fcard,.frank-row');if(c)openModal(c.getAttribute('data-id'));});
+    farmsEl.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){var c=e.target.closest('.fcard,.frank-row');if(c){e.preventDefault();openModal(c.getAttribute('data-id'));}}});
+  }
+  var farmViewTabs=document.getElementById('farmViewTabs');
+  if(farmViewTabs){
+    farmViewTabs.addEventListener('click',function(e){
+      var b=e.target.closest('.frtab');if(!b)return;
+      farmView=b.getAttribute('data-view');
+      farmViewTabs.querySelectorAll('.frtab').forEach(function(x){var on=x===b;x.classList.toggle('active',on);x.setAttribute('aria-selected',on?'true':'false');});
+      renderFarmsView();
+    });
   }
 
   var svg=document.querySelector('.map-wrap svg');
@@ -773,6 +888,19 @@ function __init(){
   var CO2_COEF_WIND_KG_PER_KWH=0.495; // 台灣電力公司 2023 年度電力排碳係數公告
   var CO2_COEF_GAS_KG_PER_KWH=0.37;   // 天然氣發電排碳係數（計畫書採用值，用於反事實估算）
   var lastWindMW=null; // cached so the counterfactual toggle can render instantly without waiting for the next 10-min poll
+  var heroCounted=false; // 只在第一次成功抓到資料時跑 count-up 動畫，之後每 10 分鐘刷新直接改數字就好
+  function countUp(el,target,duration){
+    if(!el)return;
+    var start=null;
+    function step(ts){
+      if(!start)start=ts;
+      var p=Math.min((ts-start)/duration,1);
+      var eased=1-Math.pow(1-p,3);
+      el.textContent=Math.round(target*eased).toLocaleString();
+      if(p<1)requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
   function setLiveState(state,payload){
     var totalEl=document.getElementById('liveTotal'),pctEl=document.getElementById('livePct'),tagEl=document.getElementById('liveTag');
     // The hero banner (very top of the page) shows the same live number in a compact card so
@@ -788,9 +916,15 @@ function __init(){
       lastWindMW=null;renderCounterfactual(null);
       return;
     }
-    if(totalEl)totalEl.textContent=Math.round(payload.wind_total_mw).toLocaleString();
+    if(!heroCounted){
+      heroCounted=true;
+      countUp(totalEl,payload.wind_total_mw,1500);
+      countUp(heroTotalEl,payload.wind_total_mw,1500);
+    }else{
+      if(totalEl)totalEl.textContent=Math.round(payload.wind_total_mw).toLocaleString();
+      if(heroTotalEl)heroTotalEl.textContent=Math.round(payload.wind_total_mw).toLocaleString();
+    }
     if(pctEl)pctEl.textContent=(payload.wind_total_mw/NATIONAL_WIND_CAPACITY_MW*100).toFixed(0)+'%';
-    if(heroTotalEl)heroTotalEl.textContent=Math.round(payload.wind_total_mw).toLocaleString();
     // payload.datetime is Taipower's own timestamp on the source row, not the moment we
     // fetched it — their genary feed itself typically lags 10–20 min behind the wall clock
     // before a reading is published. Label it as "資料時間" (data timestamp) rather than
@@ -834,6 +968,7 @@ function __init(){
   function applyFarmLive(farms){
     FARM_LIVE=farms||{};
     if(active && active.liveEligible && back && back.classList.contains('on')) refreshModalLive();
+    if(farmView==='live'||farmView==='cf') renderFarmsView();
   }
   function fetchWind(){
     setLiveState('loading');
@@ -868,7 +1003,9 @@ function __init(){
   function makeTrendChart(svg,series,opts){
     if(!svg)return null;
     opts=opts||{};
-    var vb=svg.viewBox.baseVal,W=vb.width||380,H=vb.height||170,pad={top:24,right:14,bottom:34,left:14};
+    var vb=svg.viewBox.baseVal,W=vb.width||380,H=vb.height||170,pad={top:24,right:14,bottom:34,left:opts.yAxis?36:14};
+    var axisG=null;
+    if(opts.yAxis){axisG=document.createElementNS(SVGNS,'g');svg.appendChild(axisG);}
     var fillEls=(opts.fills||[]).map(function(f){
       var path=document.createElementNS(SVGNS,'path');
       path.setAttribute('fill',f.color);path.setAttribute('stroke','none');
@@ -878,12 +1015,49 @@ function __init(){
     var groups={},timeLabels={};
     series.forEach(function(s){
       var poly=document.createElementNS(SVGNS,'polyline');
-      poly.setAttribute('fill','none');poly.setAttribute('stroke',s.color);poly.setAttribute('stroke-width','2.4');
+      poly.setAttribute('fill','none');poly.setAttribute('stroke',s.color);poly.setAttribute('stroke-width','2.5');
       poly.setAttribute('stroke-linecap','round');poly.setAttribute('stroke-linejoin','round');
       svg.appendChild(poly);
       groups[s.key]={poly:poly,circles:{},labels:{}};
     });
     function fmtVal(v){return opts.formatValue?opts.formatValue(v):Math.round(v).toLocaleString();}
+    // Hover/觸控提示框:一個蓋住整個繪圖區的透明矩形抓取指標位置,換算成最接近的採樣點。
+    // lastPointsRef / xByTsRef 由 render() 每次更新,閉包直接讀最新值,不用重新綁事件。
+    var lastPointsRef=[],xByTsRef={};
+    if(opts.tooltipEl){
+      var capture=document.createElementNS(SVGNS,'rect');
+      capture.setAttribute('x',pad.left);capture.setAttribute('y',pad.top);
+      capture.setAttribute('width',Math.max(1,W-pad.left-pad.right));
+      capture.setAttribute('height',Math.max(1,H-pad.top-pad.bottom));
+      capture.setAttribute('fill','transparent');
+      capture.style.cursor='crosshair';
+      svg.appendChild(capture);
+      var tipEl=opts.tooltipEl;
+      function showTip(evt){
+        if(!lastPointsRef.length)return;
+        var rect=svg.getBoundingClientRect();
+        var pt=evt.touches&&evt.touches[0]?evt.touches[0]:evt;
+        var svgX=(pt.clientX-rect.left)/rect.width*W;
+        var nearest=null,nearestDist=Infinity;
+        lastPointsRef.forEach(function(p){
+          var x=xByTsRef[p.ts];
+          if(x==null)return;
+          var d=Math.abs(x-svgX);
+          if(d<nearestDist){nearestDist=d;nearest=p;}
+        });
+        if(!nearest)return;
+        var lines=series.map(function(s){var v=s.get(nearest);return typeof v==='number'?(s.label||s.key)+' '+fmtVal(v):null;}).filter(Boolean);
+        tipEl.innerHTML=fmtHM(nearest.ts)+'　'+lines.join('　');
+        tipEl.classList.add('on');
+        tipEl.style.left=((xByTsRef[nearest.ts]/W)*rect.width)+'px';
+      }
+      function hideTip(){tipEl.classList.remove('on');}
+      capture.addEventListener('mousemove',showTip);
+      capture.addEventListener('mouseleave',hideTip);
+      capture.addEventListener('touchstart',showTip,{passive:true});
+      capture.addEventListener('touchmove',showTip,{passive:true});
+      capture.addEventListener('touchend',hideTip);
+    }
     function render(points){
       points=(points||[]).filter(function(p){return p&&typeof p.ts==='number';});
       if(!points.length)return{totalsMWh:{}};
@@ -894,6 +1068,7 @@ function __init(){
       // HH:MM label below the axis, so the actual capture time stays visible either way.
       var xByTs={};
       points.forEach(function(p,idx){xByTs[p.ts]=points.length===1?(pad.left+(W-pad.left-pad.right)/2):pad.left+idx/(points.length-1)*(W-pad.left-pad.right);});
+      lastPointsRef=points;xByTsRef=xByTs;
       function xFor(ts){return xByTs[ts];}
       // All series share one y-scale (both are MW, the same unit) so line height is always a
       // truthful stand-in for value — a viewer's normal instinct that "higher line = bigger
@@ -908,8 +1083,17 @@ function __init(){
       series.forEach(function(s){
         points.forEach(function(p){var v=s.get(p);if(typeof v==='number'&&v>maxVal)maxVal=v;});
       });
+      var dataMax=maxVal;
       maxVal*=1.3;
       var baselineY=H-pad.bottom;
+      if(axisG){
+        var ticks=[0,dataMax/2,dataMax];
+        axisG.innerHTML=ticks.map(function(tv){
+          var y=baselineY-(tv/maxVal)*(H-pad.top-pad.bottom);
+          return '<line x1="'+pad.left+'" x2="'+(W-pad.right)+'" y1="'+y.toFixed(1)+'" y2="'+y.toFixed(1)+'" stroke="#E1E6E9" stroke-width="1"/>'+
+            '<text x="'+(pad.left-6)+'" y="'+(y+3).toFixed(1)+'" text-anchor="end" font-size="9.5" font-family="var(--mono)" fill="#8593A0">'+fmtVal(tv)+'</text>';
+        }).join('');
+      }
       function yForSeries(key,v){return baselineY-(v/maxVal)*(H-pad.top-pad.bottom);}
       var seriesXY={},seenByKey={},pointYBySeries={};
       series.forEach(function(s){
@@ -1072,12 +1256,12 @@ function __init(){
   var HISTORY_API='/api/energy-history';
   var lastHistoryPoints=[];
   var compareChart=makeTrendChart(document.getElementById('compareChart'),[
-    {key:'solar',color:'#E0952B',get:function(p){return p.solar_total_mw;},labelSide:'below'},
-    {key:'wind',color:'#15619E',get:function(p){return p.wind_total_mw;},labelSide:'above'}
+    {key:'solar',color:'#E0952B',label:'太陽能',get:function(p){return p.solar_total_mw;},labelSide:'below'},
+    {key:'wind',color:'#15619E',label:'風力',get:function(p){return p.wind_total_mw;},labelSide:'above'}
   ],{fills:[
     {seriesKey:'wind',color:'rgba(21,97,158,0.20)'},
     {seriesKey:'solar',color:'rgba(224,149,43,0.20)'}
-  ]});
+  ],yAxis:true,tooltipEl:document.getElementById('compareTip')});
   var curModalChart=null,curModalFarmId=null;
   function renderModalChart(){
     var svgEl=document.getElementById('m-trend');
@@ -1094,10 +1278,26 @@ function __init(){
     if(emptyEl)emptyEl.style.display=hasData?'none':'block';
     if(totalEl)totalEl.textContent=hasData?'近期累積發電量（依採樣點推算）：'+fmtEnergy(result&&result.totalsMWh&&result.totalsMWh.farm):'';
   }
+  function renderSparkline(points){
+    var svg=document.getElementById('liveSpark');
+    if(!svg)return;
+    var vals=points.slice(-12).map(function(p){return p.wind_total_mw;}).filter(function(v){return typeof v==='number';});
+    if(vals.length<2){svg.innerHTML='';return;}
+    var min=Math.min.apply(null,vals),max=Math.max.apply(null,vals),range=(max-min)||1;
+    var W=80,H=24,pad=2;
+    var pts=vals.map(function(v,i){
+      var x=pad+i/(vals.length-1)*(W-2*pad);
+      var y=H-pad-(v-min)/range*(H-2*pad);
+      return x.toFixed(1)+','+y.toFixed(1);
+    }).join(' ');
+    svg.innerHTML='<polyline points="'+pts+'" fill="none" stroke="#15619E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>';
+  }
   function fetchEnergyHistory(){
     fetch(HISTORY_API,{cache:'no-store'}).then(function(r){return r.json();}).then(function(d){
       lastHistoryPoints=(d&&d.points)||[];
       var result=compareChart?compareChart.render(lastHistoryPoints):null;
+      renderSparkline(lastHistoryPoints);
+      if(farmView==='live'||farmView==='cf') renderFarmsView();
       var subEl=document.getElementById('compareSub');
       if(subEl){
         if(!lastHistoryPoints.length)subEl.textContent=(d&&d.configured===false)?'尚未啟用歷史資料儲存':'歷史資料累積中，稍後回來看看';
@@ -1523,6 +1723,30 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     }
   }
   if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',__initChat);}else{__initChat();}
+})();
+</script>
+
+<script>
+// 手機版導覽:標示目前捲動到哪個區塊(nav-links 在 ≤640px 已改成可橫向滑動的 pill,見對應
+// media query),跟聊天小工具一樣獨立一段、不依賴其他 script 區塊的內部變數。
+(function(){
+  function __initNavSpy(){
+    var links=Array.prototype.slice.call(document.querySelectorAll('.nav-links a[href^="#"]'));
+    if(!links.length||typeof IntersectionObserver==='undefined')return;
+    var sections=links.map(function(a){return document.getElementById(a.getAttribute('href').slice(1));}).filter(Boolean);
+    if(!sections.length)return;
+    function setActive(id){
+      links.forEach(function(a){a.classList.toggle('active',a.getAttribute('href')==='#'+id);});
+    }
+    var observer=new IntersectionObserver(function(entries){
+      var visible=entries.filter(function(e){return e.isIntersecting;});
+      if(!visible.length)return;
+      visible.sort(function(a,b){return b.intersectionRatio-a.intersectionRatio;});
+      setActive(visible[0].target.id);
+    },{rootMargin:'-40% 0px -50% 0px',threshold:[0,0.25,0.5,0.75,1]});
+    sections.forEach(function(s){observer.observe(s);});
+  }
+  if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',__initNavSpy);}else{__initNavSpy();}
 })();
 </script>
 
