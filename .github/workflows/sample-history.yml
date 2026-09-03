@@ -17,6 +17,12 @@ name: Sample energy history
 #   repo — push something (even a trivial change) if sampling seems to have silently stopped.
 # - SITE_URL below assumes the default Vercel domain from this project; update it if a custom
 #   domain is ever attached.
+# - Taipower's own genary.json feed occasionally has short-lived hiccups (a few seconds to a
+#   minute or two) unrelated to anything in this repo — api/_taipower.js's fetch throws in that
+#   window and api/sample-history.js surfaces it as a 502. A single blip isn't worth a failure
+#   notification (this whole job is already best-effort, see above), so retry a few times with
+#   a short gap before actually failing the run — that still catches a genuinely sustained
+#   outage (which IS worth knowing about) without spamming for every transient one.
 
 on:
   schedule:
@@ -31,4 +37,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Ping sampling endpoint
-        run: curl -fsS "$SITE_URL/api/sample-history"
+        run: curl -fsS --retry 4 --retry-delay 15 --retry-all-errors --max-time 20 "$SITE_URL/api/sample-history"
