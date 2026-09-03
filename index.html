@@ -204,7 +204,7 @@ a.srccard:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow
       <p class="eyebrow">破風計畫 · 用政府公開資料看懂台灣風電</p>
       <h1>風吹過的地方，正在改變台灣的能源</h1>
       <p class="lead">關於台灣風電，你聽過的三件事，可能不是真的。我們用政府公開資料，一個一個拆給你看。</p>
-      <span class="chip"><span class="dot"></span>2024 離岸風電新增容量 · 全球第 1（中國以外）</span>
+      <span class="chip"><span class="dot"></span>離岸風電裝置容量 · 亞太第 2（僅次於中國）</span>
     </div>
     <div class="hero-live">
       <div class="hero-live-eb">全國風力 · 此刻總出力</div>
@@ -440,7 +440,7 @@ a.srccard:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow
 
 /* 此刻總出力旁的小趨勢線 */
 .hero-live-num{display:flex;align-items:center;flex-wrap:wrap;}
-.live-spark{display:inline-block;vertical-align:middle;margin-left:14px;}
+.live-spark{display:inline-block;vertical-align:middle;margin-left:14px;background:rgba(255,255,255,.08);border-radius:8px;padding:3px 6px;}
 
 /* 折線圖 hover 提示框 */
 .chart-wrap{position:relative;}
@@ -481,7 +481,7 @@ a.srccard:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow
     <h2 class="reveal">現在，台灣的風正在發電</h2>
     <div class="live-top">
       <div class="live-now reveal">
-        <div class="huge"><span id="liveTotal">···</span><span class="u">MW</span><svg class="live-spark" id="liveSpark" width="80" height="24" viewBox="0 0 80 24" role="img" aria-label="近期出力趨勢小圖"></svg></div>
+        <div class="huge"><span id="liveTotal">···</span><span class="u">MW</span><svg class="live-spark" id="liveSpark" width="80" height="24" viewBox="0 0 80 24" role="img" aria-label="近期出力趨勢小圖"><title>近期出力趨勢（最近幾筆採樣）</title></svg></div>
         <div class="sub" id="liveSub">全台風力（陸域＋離岸）的<b>此刻總出力</b>，約為全國風力累計裝置容量的 <span id="livePct">–</span>。你讀到這裡的同時，海上的葉片仍在轉。</div>
         <span class="live-tag"><span class="pulse"></span><span id="liveTag">資料載入中…</span></span>
         <div class="live-co2" id="liveCo2" title="估算方式：即時風力出力(MW)×1,000×0.495 kgCO₂/kWh。係數來源：台灣電力公司 2023 年度電力排碳係數公告，屬已知常數換算、非模擬或推估數字。">🌿 ≈ 此刻每小時減少約 <b id="liveCo2Val">···</b> 噸 CO₂ 排放</div>
@@ -1283,19 +1283,25 @@ function __init(){
     if(emptyEl)emptyEl.style.display=hasData?'none':'block';
     if(totalEl)totalEl.textContent=hasData?'近期累積發電量（依採樣點推算）：'+fmtEnergy(result&&result.totalsMWh&&result.totalsMWh.farm):'';
   }
+  var SPARK_TITLE='<title>近期出力趨勢（最近幾筆採樣）</title>';
   function renderSparkline(points){
     var svg=document.getElementById('liveSpark');
     if(!svg)return;
     var vals=points.slice(-12).map(function(p){return p.wind_total_mw;}).filter(function(v){return typeof v==='number';});
-    if(vals.length<2){svg.innerHTML='';return;}
+    if(vals.length<2){svg.innerHTML=SPARK_TITLE;return;}
     var min=Math.min.apply(null,vals),max=Math.max.apply(null,vals),range=(max-min)||1;
     var W=80,H=24,pad=2;
-    var pts=vals.map(function(v,i){
+    var xy=vals.map(function(v,i){
       var x=pad+i/(vals.length-1)*(W-2*pad);
       var y=H-pad-(v-min)/range*(H-2*pad);
-      return x.toFixed(1)+','+y.toFixed(1);
-    }).join(' ');
-    svg.innerHTML='<polyline points="'+pts+'" fill="none" stroke="#15619E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>';
+      return [x,y];
+    });
+    var pts=xy.map(function(p){return p[0].toFixed(1)+','+p[1].toFixed(1);}).join(' ');
+    var last=xy[xy.length-1];
+    // 尾端加一個小圓點,讓這條線更容易被看出是「一張走勢小圖」而不是隨機的一道痕跡
+    svg.innerHTML=SPARK_TITLE+
+      '<polyline points="'+pts+'" fill="none" stroke="#4E97D6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>'+
+      '<circle cx="'+last[0].toFixed(1)+'" cy="'+last[1].toFixed(1)+'" r="2.2" fill="#4E97D6"/>';
   }
   function fetchEnergyHistory(){
     fetch(HISTORY_API,{cache:'no-store'}).then(function(r){return r.json();}).then(function(d){
