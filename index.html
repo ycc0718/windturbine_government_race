@@ -1583,13 +1583,15 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
 <div class="fmodal" id="fmodal" role="dialog" aria-modal="true" aria-label="風場詳細資料"></div>
 
 <style>
-.chat-fab{position:fixed;right:24px;bottom:24px;z-index:120;width:172px;height:132px;border-radius:20px;border:none;
-  background:#fff;padding:0;overflow:hidden;cursor:pointer;box-shadow:0 10px 26px -10px rgba(21,55,90,.55);transition:transform .2s,box-shadow .2s;}
-.chat-fab:hover,.chat-fab:focus-visible{transform:scale(1.04);box-shadow:0 14px 32px -10px rgba(21,55,90,.6);}
-.chat-fab-inner{position:relative;width:100%;height:100%;}
-.chat-fab-inner img{display:block;width:100%;height:100%;object-fit:contain;}
-.chat-fab-inner img.hover-art{position:absolute;inset:0;opacity:0;transition:opacity .15s;}
-.chat-fab:hover .chat-fab-inner img.hover-art,.chat-fab:focus-visible .chat-fab-inner img.hover-art{opacity:1;}
+.chat-fab{position:fixed;right:24px;bottom:24px;z-index:120;width:172px;height:132px;border-radius:0;border:none;
+  background:none;padding:0;cursor:pointer;transition:transform .2s;}
+.chat-fab:hover,.chat-fab.is-hover,.chat-fab:focus-visible{transform:scale(1.04);}
+.chat-fab-inner{display:block;position:relative;width:100%;height:100%;}
+.chat-fab-inner img{display:block;width:100%;height:100%;object-fit:contain;
+  filter:drop-shadow(0 8px 18px rgba(21,55,90,.4));position:absolute;inset:0;opacity:0;transition:opacity .15s;}
+.chat-fab-inner img.default-art{opacity:1;}
+.chat-fab.is-hover .chat-fab-inner img.default-art,.chat-fab:focus-visible .chat-fab-inner img.default-art{opacity:0;}
+.chat-fab.is-hover .chat-fab-inner img.hover-art,.chat-fab:focus-visible .chat-fab-inner img.hover-art{opacity:1;}
 .chat-panel{position:fixed;right:24px;bottom:92px;z-index:121;width:400px;height:min(560px,72vh);background:#F8FAFC;border-radius:16px;
   box-shadow:0 24px 60px -18px rgba(15,25,35,.4);display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line);}
 .chat-panel[hidden]{display:none;}
@@ -1630,7 +1632,7 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
 <div class="chat-widget">
   <button id="chatFab" class="chat-fab" aria-label="開啟問問風機聊天視窗" aria-expanded="false" title="問問風機 · AI 助手">
     <span class="chat-fab-inner">
-      <img src="chat-mascot-default.png" alt="" aria-hidden="true">
+      <img class="default-art" src="chat-mascot-default.png" alt="" aria-hidden="true">
       <img class="hover-art" src="chat-mascot-hover.png" alt="" aria-hidden="true">
     </span>
   </button>
@@ -1668,6 +1670,12 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
     function openPanel(){panel.hidden=false;fab.setAttribute('aria-expanded','true');input.focus();}
     function closePanel(){panel.hidden=true;fab.setAttribute('aria-expanded','false');}
     fab.addEventListener('click',function(){panel.hidden?openPanel():closePanel();});
+    // 用 JS 明確控制 hover 圖切換,不單靠 CSS :hover——觸控裝置點一下之後 :hover 常常
+    // 卡住不消失,兩張圖疊在一起顯示會很奇怪,所以進/出都用事件顯式加減 class，
+    // 觸控則完全不觸發(直接點擊開面板，不需要 hover 態）。
+    fab.addEventListener('mouseenter',function(){fab.classList.add('is-hover');});
+    fab.addEventListener('mouseleave',function(){fab.classList.remove('is-hover');});
+    fab.addEventListener('touchend',function(){fab.classList.remove('is-hover');});
     closeBtn.addEventListener('click',closePanel);
     document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!panel.hidden)closePanel();});
     function addMsg(role,text){
