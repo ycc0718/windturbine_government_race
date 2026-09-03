@@ -503,6 +503,7 @@ a.srccard:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow
       <button class="frtab" data-view="cap" role="tab" aria-selected="false">依裝置容量排行</button>
       <button class="frtab" data-view="live" role="tab" aria-selected="false">依此刻出力排行</button>
       <button class="frtab" data-view="cf" role="tab" aria-selected="false">依此刻容量因數排行</button>
+      <button class="frtab" data-view="accum" role="tab" aria-selected="false">依近期累積發電量排行</button>
       <button class="frtab" data-view="offtake" role="tab" aria-selected="false">依售電對象</button>
     </div>
     <div class="farms" id="farms"></div>
@@ -740,12 +741,29 @@ function __init(){
     var live=FARM_LIVE[f.id];
     return live&&typeof live.mw==='number'?live.mw:null;
   }
+  // 跟風場詳情彈窗的「近期累積發電量」同一套算法(梯形積分,見 makeTrendChart 的
+  // totalsMWh 計算),只是這裡一次算全部風場、不用真的去建一個 chart 實例。
+  function farmAccumMWh(farmId){
+    var xy=[];
+    lastHistoryPoints.forEach(function(p){
+      var v=p.farms&&p.farms[farmId];
+      if(typeof v==='number')xy.push([p.ts,v]);
+    });
+    if(xy.length<2)return null;
+    var sum=0;
+    for(var k=1;k<xy.length;k++){
+      var dtHours=(xy[k][0]-xy[k-1][0])/3600000;
+      sum+=(xy[k][1]+xy[k-1][1])/2*dtHours;
+    }
+    return sum; // MWh
+  }
   var RANK_DIMS={
     cap:{get:function(f){return f.cap;},fmt:function(v){return v.toLocaleString()+' MW';}},
     live:{get:function(f){return getLiveMw(f);},fmt:function(v){return v.toFixed(0)+' MW';}},
-    cf:{get:function(f){var mw=getLiveMw(f);return mw==null?null:mw/f.cap*100;},fmt:function(v){return v.toFixed(0)+'%';}}
+    cf:{get:function(f){var mw=getLiveMw(f);return mw==null?null:mw/f.cap*100;},fmt:function(v){return v.toFixed(0)+'%';}},
+    accum:{get:function(f){return f.liveEligible?farmAccumMWh(f.id):null;},fmt:function(v){return fmtEnergy(v);}}
   };
-  var farmView='cards'; // 'cards' | 'cap' | 'live' | 'cf' | 'offtake'
+  var farmView='cards'; // 'cards' | 'cap' | 'live' | 'cf' | 'accum' | 'offtake'
   function renderFarmCards(){
     if(!farmsEl)return;
     farmsEl.classList.remove('rank-mode');
@@ -1295,7 +1313,7 @@ function __init(){
       lastHistoryPoints=(d&&d.points)||[];
       var result=compareChart?compareChart.render(lastHistoryPoints):null;
       renderSparkline(lastHistoryPoints);
-      if(farmView==='live'||farmView==='cf') renderFarmsView();
+      if(farmView==='live'||farmView==='cf'||farmView==='accum') renderFarmsView();
       var subEl=document.getElementById('compareSub');
       if(subEl){
         if(!lastHistoryPoints.length)subEl.textContent=(d&&d.configured===false)?'尚未啟用歷史資料儲存':'歷史資料累積中，稍後回來看看';
