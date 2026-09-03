@@ -390,10 +390,9 @@ a.srccard:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow
 .live-co2 b{font-family:var(--serif);font-size:16px;font-weight:700;}
 @keyframes pulse{0%,100%{opacity:.3}50%{opacity:1}}
 .map-wrap{border:1px solid var(--line);border-radius:18px;background:var(--surface);padding:16px 16px 10px;box-shadow:0 18px 40px -28px rgba(21,55,90,.28);}
-.map-wrap svg{display:block;width:100%;height:auto;max-height:64vh;}
-.mk{cursor:pointer;transition:stroke .2s,stroke-width .2s,transform .15s ease;transform-box:fill-box;transform-origin:center;}
-.mk:hover{transform:scale(1.7);stroke-width:2.4;}
-.mk:active{transform:scale(1.5);}
+.map-photo-btn{display:block;width:100%;padding:0;border:none;border-radius:12px;overflow:hidden;cursor:pointer;background:none;transition:transform .2s,box-shadow .2s;}
+.map-photo-btn:hover,.map-photo-btn:focus-visible{transform:scale(1.01);box-shadow:0 14px 32px -18px rgba(21,55,90,.5);}
+.map-photo-btn img{display:block;width:100%;height:auto;max-height:64vh;object-fit:cover;}
 .legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:8px;padding:0 6px;font-family:var(--mono);font-size:11.5px;color:var(--ink-soft);}
 .legend span{display:inline-flex;align-items:center;gap:6px;}
 .legend i{width:10px;height:10px;border-radius:50%;display:inline-block;}
@@ -471,7 +470,6 @@ a.srccard:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow
 #live .explore-btn{background:var(--accent-lt);color:var(--ink);}
 #live .explore-btn:hover{background:#fff;}
 #live .map-wrap{box-shadow:0 0 0 1px var(--live-line),0 0 46px -6px rgba(78,151,214,.45);border-color:var(--live-line);}
-#live .mk:hover{filter:drop-shadow(0 0 6px rgba(78,151,214,.9));}
 </style>
 
 <div class="sect-transition" style="--from:var(--surface-2);--to:var(--ink)"></div>
@@ -487,24 +485,18 @@ a.srccard:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow
         <div class="live-co2" id="liveCo2" title="估算方式：即時風力出力(MW)×1,000×0.495 kgCO₂/kWh。係數來源：台灣電力公司 2023 年度電力排碳係數公告，屬已知常數換算、非模擬或推估數字。">🌿 ≈ 此刻每小時減少約 <b id="liveCo2Val">···</b> 噸 CO₂ 排放</div>
       </div>
       <div class="map-wrap reveal">
-        <svg viewBox="0 0 600 700" role="img" aria-label="台灣與西部離岸風場分布示意圖">
-          <rect x="0" y="0" width="600" height="700" fill="#E9F1F6"/>
-          <path d="M431.3,47.0 C443.9,48.5 461.7,63.7 481.0,72.0 C500.3,80.4 542.5,80.4 547.2,97.1 C552.0,113.8 525.9,140.9 509.4,172.1 C492.8,203.4 462.1,254.1 447.9,284.8 C433.7,315.4 432.9,330.3 424.2,356.3 C415.5,382.2 410.0,416.7 395.8,440.3 C381.6,463.8 355.6,480.8 339.0,497.5 C322.5,514.1 307.5,515.3 296.5,540.4 C285.4,565.4 287.8,637.5 272.8,647.6 C257.8,657.7 222.7,614.8 206.5,601.1 C190.4,587.4 187.6,578.5 175.8,565.4 C164.0,552.3 149.4,541.6 135.6,522.5 C121.8,503.4 98.5,475.4 93.0,451.0 C87.5,426.6 100.1,393.8 102.4,375.9 C104.8,358.0 105.2,354.5 107.2,343.7 C109.1,333.0 109.5,322.3 114.3,311.6 C119.0,300.8 127.3,288.3 135.6,279.4 C143.8,270.5 154.5,267.5 164.0,257.9 C173.4,248.4 184.5,230.8 192.3,222.2 C200.2,213.6 205.0,211.5 211.3,206.1 C217.6,200.7 222.7,196.3 230.2,190.0 C237.7,183.8 247.6,174.8 256.2,168.6 C264.9,162.3 275.2,159.0 282.3,152.5 C289.4,145.9 290.9,139.7 298.8,129.2 C306.7,118.8 316.6,99.2 329.6,89.9 C342.6,80.7 364.3,78.3 376.9,73.8 C389.5,69.4 396.2,67.6 405.3,63.1 C414.4,58.6 418.7,45.5 431.3,47.0 Z" fill="#EDEEE8" stroke="#C4D0CB" stroke-width="1.4" stroke-linejoin="round"/>
-          <text x="300" y="168" font-family="var(--mono)" font-size="13" fill="#8593A0">苗栗</text>
-          <text x="238" y="270" font-family="var(--mono)" font-size="13" fill="#8593A0">彰化</text>
-          <text x="205" y="332" font-family="var(--mono)" font-size="13" fill="#8593A0">雲林</text>
-          <text x="60" y="470" font-family="var(--mono)" font-size="12" fill="#9DB4C4">台 灣 海 峽</text>
-          <g id="markers"></g>
-        </svg>
+        <button class="map-photo-btn" id="mapPhotoBtn" aria-label="展開衛星影像・詳細探索">
+          <img src="taiwan-satellite-map.png" alt="台灣西部離岸風場衛星影像示意，點擊展開完整互動地圖">
+        </button>
         <div class="legend">
           <span><i style="background:#15619E"></i>運轉中</span>
           <span><i style="background:#E0952B"></i>部分併網／施工中</span>
           <span><i style="background:#9AA7B2"></i>開發中</span>
-          <span style="margin-left:auto">圓越大＝裝置容量越大 · 點選查看</span>
+          <span style="margin-left:auto">點圖展開互動地圖查看</span>
         </div>
       </div>
     </div>
-    <div style="margin-top:22px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;"><button class="explore-btn" id="exploreBtn">衛星影像・詳細探索 ↗</button><p class="maphint">點地圖上任一風場看詳細資料，或點空白海域展開衛星影像。</p></div>
+    <div style="margin-top:22px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;"><button class="explore-btn" id="exploreBtn">衛星影像・詳細探索 ↗</button><p class="maphint">點上方衛星影像展開完整互動地圖，查看各風場即時狀態與詳細資料。</p></div>
     <div class="frank-tabs" id="farmViewTabs" role="tablist" aria-label="風場檢視方式">
       <button class="frtab active" data-view="cards" role="tab" aria-selected="true">卡片檢視</button>
       <button class="frtab" data-view="cap" role="tab" aria-selected="false">依裝置容量排行</button>
@@ -735,12 +727,6 @@ function __init(){
     {id:"on-xinyuan-lunbei",name:"新源崙背風場",group:"onshore",dev:"達德能源 wpd",cap:25.2,turbines:6,model:"Vestas V136-4.2MW",unit:"4.2 MW",depth:"—",dist:"沿岸陸域",site:"雲林崙背",status:"run",cod:"2023/5",lat:23.7780,lng:120.3450,annual:"約 7,000 萬度",homes:"約 1.9 萬戶",offtake:"售電台電（躉購）",liveEligible:true,tl:[["2021","開工，設置 6 部 4.2 MW 大型 Vestas 風機"],["2023/5","取得執照商轉"]],note:""},
     {id:"on-zhangpin",name:"彰品風風場",group:"onshore",dev:"森崴能源 Shinfox",cap:12.6,turbines:3,model:"Vestas（大型陸域機組）",unit:"4.2 MW",depth:"—",dist:"沿岸陸域",site:"彰化二林・芳苑",status:"part",cod:"2025–2026（試運轉）",lat:23.9250,lng:120.3520,annual:"約 3,500 萬度",homes:"約 9,700 戶",offtake:"售電台電（躉購）",liveEligible:true,tl:[["現況","森崴能源規劃之陸域專案，施工已完工，目前處於設備調校及試運轉併聯驗收階段，尚未取得正式全容量商轉電業執照"]],note:"台電即時資料目前尚未列出本案裝置容量與發電量，與「施工完工、試運轉中」的現況相符；裝置容量欄位採外部公開資料。"}
   ];
-  var LNGMIN=119.80,LNGMAX=122.15,LATMIN=21.75,LATMAX=25.42;
-  function mx(l){return 22+(l-LNGMIN)/(LNGMAX-LNGMIN)*556;}
-  function my(a){return 22+(LATMAX-a)/(LATMAX-LATMIN)*656;}
-
-  var mkEl=document.getElementById('markers');
-  if(mkEl){mkEl.innerHTML=FARMS.map(function(f){var r=Math.max(6.5,Math.sqrt(f.cap)/2.3);return '<circle class="mk" data-id="'+f.id+'" cx="'+mx(f.lng).toFixed(1)+'" cy="'+my(f.lat).toFixed(1)+'" r="'+r.toFixed(1)+'" fill="'+STC[f.status]+'" fill-opacity="0.82" stroke="#fff" stroke-width="1.5"><title>'+f.name+'（'+f.cap+' MW）</title></circle>';}).join('');}
 
   var farmsEl=document.getElementById('farms');
   // 「此刻出力」的判斷順序跟 liveBlockHTML()（風場詳情彈窗）保持一致：優先用歷史採樣的
@@ -817,8 +803,8 @@ function __init(){
     });
   }
 
-  var svg=document.querySelector('.map-wrap svg');
-  if(svg)svg.addEventListener('click',function(e){var m=e.target.closest('.mk');if(m){openModal(m.getAttribute('data-id'));}else{openExplore();}});
+  var mapPhotoBtn=document.getElementById('mapPhotoBtn');
+  if(mapPhotoBtn)mapPhotoBtn.addEventListener('click',openExplore);
 
   var active=null;
 
@@ -1550,7 +1536,6 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
 .maphint{font-size:14px;color:var(--ink-soft);margin:0;}
 .explore-btn{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:13px;color:#fff;background:var(--accent);border:none;border-radius:100px;padding:11px 20px;cursor:pointer;transition:background .2s,transform .2s;}
 .explore-btn:hover{background:var(--accent-deep);transform:translateY(-1px);}
-.map-wrap svg{cursor:pointer;}
 .xoverlay{position:fixed;inset:0;z-index:200;background:#07121c;display:none;flex-direction:column;}
 .xoverlay.on{display:flex;}
 .xhead{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 22px;border-bottom:1px solid rgba(255,255,255,.12);color:#EAF1F9;}
@@ -1598,10 +1583,13 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
 <div class="fmodal" id="fmodal" role="dialog" aria-modal="true" aria-label="風場詳細資料"></div>
 
 <style>
-.chat-fab{position:fixed;right:24px;bottom:24px;z-index:120;width:56px;height:56px;border-radius:50%;border:none;background:var(--accent);color:#fff;
-  display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 10px 26px -10px rgba(21,55,90,.55);transition:transform .2s,background .2s;}
-.chat-fab:hover{background:var(--accent-deep);transform:scale(1.05);}
-.chat-fab svg{width:26px;height:26px;}
+.chat-fab{position:fixed;right:24px;bottom:24px;z-index:120;width:172px;height:132px;border-radius:20px;border:none;
+  background:#fff;padding:0;overflow:hidden;cursor:pointer;box-shadow:0 10px 26px -10px rgba(21,55,90,.55);transition:transform .2s,box-shadow .2s;}
+.chat-fab:hover,.chat-fab:focus-visible{transform:scale(1.04);box-shadow:0 14px 32px -10px rgba(21,55,90,.6);}
+.chat-fab-inner{position:relative;width:100%;height:100%;}
+.chat-fab-inner img{display:block;width:100%;height:100%;object-fit:contain;}
+.chat-fab-inner img.hover-art{position:absolute;inset:0;opacity:0;transition:opacity .15s;}
+.chat-fab:hover .chat-fab-inner img.hover-art,.chat-fab:focus-visible .chat-fab-inner img.hover-art{opacity:1;}
 .chat-panel{position:fixed;right:24px;bottom:92px;z-index:121;width:400px;height:min(560px,72vh);background:#F8FAFC;border-radius:16px;
   box-shadow:0 24px 60px -18px rgba(15,25,35,.4);display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line);}
 .chat-panel[hidden]{display:none;}
@@ -1635,13 +1623,16 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
 .chat-send:hover{background:var(--accent-deep);}
 .chat-send:disabled{opacity:.5;cursor:default;}
 @media (max-width:520px){
-  .chat-fab{right:16px;bottom:16px;}
+  .chat-fab{right:16px;bottom:16px;width:140px;height:108px;}
   .chat-panel{right:0;left:0;bottom:0;width:100%;height:88vh;border-radius:16px 16px 0 0;}
 }
 </style>
 <div class="chat-widget">
   <button id="chatFab" class="chat-fab" aria-label="開啟問問風機聊天視窗" aria-expanded="false" title="問問風機 · AI 助手">
-    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-4.4 3.3A.6.6 0 0 1 3.6 20V17H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" stroke="#fff" stroke-width="1.7" stroke-linejoin="round"/><circle cx="8.5" cy="11" r="1" fill="#fff"/><circle cx="12" cy="11" r="1" fill="#fff"/><circle cx="15.5" cy="11" r="1" fill="#fff"/></svg>
+    <span class="chat-fab-inner">
+      <img src="chat-mascot-default.png" alt="" aria-hidden="true">
+      <img class="hover-art" src="chat-mascot-hover.png" alt="" aria-hidden="true">
+    </span>
   </button>
   <div id="chatPanel" class="chat-panel" hidden role="dialog" aria-modal="true" aria-label="問問風機 AI 助手">
     <div class="chat-head">
