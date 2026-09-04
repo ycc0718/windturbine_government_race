@@ -6,14 +6,14 @@
 <title>破風計畫 · 用政府資料看懂台灣風電</title>
 <meta name="description" content="台灣沒風？沒風沒電？費率太貴？用政府開放資料，一個一個拆給你看。">
 <meta property="og:title" content="破風計畫 · 用政府資料看懂台灣風電">
-<meta property="og:description" content="台灣沒風？沒風沒電？費率太貴？用政府開放資料，一個一個拆給你看。">
+<meta property="og:description" content="台灣沒風？沒風沒電？費率太貴？颱風打壞風機？用政府開放資料，一個一個拆給你看。">
 <meta property="og:image" content="https://windturbine-government-race-kenethworker-8563s-projects.vercel.app/og-image.png">
 <meta property="og:url" content="https://windturbine-government-race-kenethworker-8563s-projects.vercel.app/">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="zh_TW">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="破風計畫 · 用政府資料看懂台灣風電">
-<meta name="twitter:description" content="台灣沒風？沒風沒電？費率太貴？三個迷思，用資料拆解。">
+<meta name="twitter:description" content="台灣沒風？沒風沒電？費率太貴？颱風打壞風機？四個迷思，用資料拆解。">
 <meta name="twitter:image" content="https://windturbine-government-race-kenethworker-8563s-projects.vercel.app/og-image.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -96,6 +96,26 @@ a{color:var(--accent);text-decoration:none;}
 .chapter.alt{background:var(--surface);}
 #m1{background:var(--wash);}
 #m3{background:var(--amber-wash);}
+#m4{background:var(--wash);}
+/* 迷思 04:LINE 聊天室既視感——這個迷思常在 LINE 群組被轉傳，用同樣的介面語彙回應 */
+.line-mock{background:#96B6D9;border-radius:18px;padding:18px 14px;display:flex;flex-direction:column;gap:10px;}
+.line-row{display:flex;align-items:flex-end;gap:8px;max-width:88%;}
+.line-row.in{align-self:flex-start;}
+.line-row.out{align-self:flex-end;flex-direction:row-reverse;}
+.line-ava{flex:none;width:28px;height:28px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;}
+.line-bub{padding:10px 14px;border-radius:16px;font-size:14px;line-height:1.65;}
+.line-row.in .line-bub{background:#fff;color:var(--ink);border-bottom-left-radius:4px;}
+.line-row.out .line-bub{background:#06C755;color:#fff;border-bottom-right-radius:4px;}
+@media (max-width:640px){.line-row{max-width:96%;}.line-bub{font-size:13px;}}
+.myth-cards{display:flex;flex-wrap:wrap;gap:14px;margin-top:18px;}
+.myth-card{flex:1 1 130px;border:1px solid var(--line);border-radius:14px;padding:16px 18px;background:var(--surface);border-top:3px solid var(--accent);}
+.myth-card .v{font-family:var(--serif);font-size:25px;font-weight:700;color:var(--accent-deep);line-height:1.15;}
+.myth-card .l{font-size:12.5px;color:var(--ink);margin-top:7px;line-height:1.45;}
+.myth-card .n{font-family:var(--mono);font-size:10.5px;color:var(--ink-dim);margin-top:5px;}
+.myth-card.c-cyan{border-top-color:var(--cyan);}
+.myth-card.c-cyan .v{color:var(--cyan);}
+.myth-card.c-amber{border-top-color:#E0952B;}
+.myth-card.c-amber .v{color:#B5721A;}
 .chap-no{position:absolute;top:54px;right:24px;font-family:var(--serif);font-weight:900;font-size:clamp(120px,20vw,260px);
   line-height:.8;color:rgba(21,97,158,.05);z-index:0;pointer-events:none;user-select:none;}
 .cgrid{display:grid;grid-template-columns:1fr 1fr;gap:70px;align-items:start;margin-top:30px;position:relative;z-index:1;}
@@ -191,7 +211,7 @@ a.srccard:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow
       破風計畫
     </div>
     <div class="nav-links">
-      <a href="#m1">台灣沒風？</a><a href="#m2">沒風沒電？</a><a href="#m3">費率太貴？</a><a href="#live">即時風場</a><a href="#sources">資料來源</a>
+      <a href="#m1">台灣沒風？</a><a href="#m2">沒風沒電？</a><a href="#m3">費率太貴？</a><a href="#m4">颱風壞風機？</a><a href="#live">即時風場</a><a href="#sources">資料來源</a>
     </div>
   </div>
 </nav>
@@ -361,7 +381,67 @@ a.srccard:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow
   </div>
 </section>
 
-<div class="sect-transition" style="--from:var(--amber-wash);--to:var(--surface-2)"></div>
+<div class="sect-transition" style="--from:var(--amber-wash);--to:var(--wash)"></div>
+<section class="chapter" id="m4">
+  <div class="chap-no">04</div>
+  <div class="wrap">
+    <p class="eyebrow reveal">迷思 04</p>
+    <div class="cgrid">
+      <div class="narr">
+        <h2 class="reveal" style="max-width:13ch;">颱風一來，離岸風機不就全毀了？</h2>
+        <div class="line-mock reveal" role="img" aria-label="模擬 LINE 對話：朋友傳來颱風會吹壞風機的說法，我方逐一回覆事實查核">
+          <div class="line-row in">
+            <div class="line-ava" aria-hidden="true">😟</div>
+            <div class="line-bub">台灣每年颱風那麼多，花大錢蓋在海上的風機，一個颱風來不就全毀了？</div>
+          </div>
+          <div class="line-row out">
+            <div class="line-ava" aria-hidden="true">🌀</div>
+            <div class="line-bub">現代離岸風機設計時就把颱風算進去了——風速超過每秒 25 公尺（約 9 級風以上）就會自動停機，葉片轉成順槳角度減少受風面積，進入保護模式。</div>
+          </div>
+          <div class="line-row out">
+            <div class="line-ava" aria-hidden="true">🌀</div>
+            <div class="line-bub">2017 年台灣跟日本合作訂出「Class T」颱風型風機標準，能扛住每秒 57 公尺（相當於 17 級風）的強度，比多數侵台颱風還強。</div>
+          </div>
+          <div class="line-row out">
+            <div class="line-ava" aria-hidden="true">🌀</div>
+            <div class="line-bub">2025 年丹娜絲颱風來襲時，全台 421 座離岸風機照常運轉，部分風場發電量還衝上 9 成以上。</div>
+          </div>
+        </div>
+        <div class="callout reveal">
+          <span class="tag">老實說，真的壞過</span>
+          <p>2008、2015 年颱風確實吹倒過陸域風機——台中港風力發電廠共 7 部——但那是沿用國外設計、沒特別考慮台灣颱風強度的舊型陸域機組，且發生在離岸風電發展之前。這正是後來訂出 Class T 離岸風機標準的原因：2019 年海洋風場商轉至今，目前沒有任何離岸風機因颱風報廢的紀錄。</p>
+        </div>
+        <p class="take reveal"><b>一句話　</b>風機不是不怕颱風，是被設計成扛得住颱風；真正的代價是停機一兩天，不是壞掉。</p>
+      </div>
+      <div>
+        <div class="panel reveal">
+          <div class="ct">颱風期間，風機在忙什麼</div>
+          <div class="cs">從自動停機到重新運轉，三個關鍵數字</div>
+          <div class="myth-cards">
+            <div class="myth-card">
+              <div class="v">57 m/s</div>
+              <div class="l">Class T 颱風型風機耐風標準（約 17 級風）</div>
+              <div class="n">2017 年台日合作訂定</div>
+            </div>
+            <div class="myth-card c-cyan">
+              <div class="v">0 座</div>
+              <div class="l">因颱風報廢的離岸風機</div>
+              <div class="n">2019 年商轉至今</div>
+            </div>
+            <div class="myth-card c-amber">
+              <div class="v">1–2 天</div>
+              <div class="l">颱風期間典型停機時間</div>
+              <div class="n">全年容量因數影響約 1–2 個百分點</div>
+            </div>
+          </div>
+          <div class="sources"><span class="chip"><span class="dot"></span>經濟部標準檢驗局 Class T 風力機標準</span><span class="chip"><span class="dot"></span>台灣電力公司・中央社（2025 丹娜絲颱風報導）</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="sect-transition" style="--from:var(--wash);--to:var(--surface-2)"></div>
 <section class="pipe-sec">
   <div class="wrap">
     <p class="eyebrow reveal">我們怎麼用 AI</p>
@@ -1665,7 +1745,7 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
         <p>你可以問我風電相關的問題，例如：</p>
         <div class="chat-chips" id="chatChips">
           <button type="button" class="chat-chip">風機多大風才會停？</button>
-          <button type="button" class="chat-chip">風機的暴風模式是什麼？</button>
+          <button type="button" class="chat-chip">颱風來風機會壞嗎？</button>
           <button type="button" class="chat-chip">離岸風電容量因數怎麼算？</button>
           <button type="button" class="chat-chip">台灣海峽為什麼風大？</button>
         </div>
