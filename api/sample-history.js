@@ -19,7 +19,7 @@ module.exports = async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Cache-Control', 'no-store');
   try {
-    const { units, datetime } = await fetchUnitsFromTaipower();
+    const { units, datetime, feed } = await fetchUnitsFromTaipower();
     const windTotalMw = sumGroupOutput(units, WIND_GROUP_TEXT);
     const solarTotalMw = sumGroupOutput(units, SOLAR_GROUP_TEXT);
     const farms = perFarmOutput(units);
@@ -28,7 +28,7 @@ module.exports = async (req, res) => {
       solar_total_mw: solarTotalMw === null ? null : Math.round(solarTotalMw * 10) / 10,
       farms,
     });
-    res.status(200).json({ ok: true, datetime, status });
+    res.status(200).json({ ok: true, datetime, feed, status });
   } catch (err) {
     // Non-200 so the GitHub Actions run is visibly marked failed and worth a look, unlike
     // wind-total.js where a Taipower hiccup must never break the visitor-facing number.
