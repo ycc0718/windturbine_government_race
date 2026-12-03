@@ -7,20 +7,7 @@
 // row for 大潭CC#1, not a separate header-only row followed by a detail row). Column [2] is
 // the unit name, [3] capacity (MW), [4] current output (MW). Group subtotal rows (e.g.
 // "小計(註5)") repeat the sum of every row above them and must be excluded, not summed again.
-//
-// Fallback feed (added 2026-12-03): starting 2026-11-27 (between ~10:30 and ~19:00 Taiwan time)
-// www.taipower.com.tw began answering our Vercel function with HTTP 403 on every request, while
-// the exact same URL kept working from a Taiwan residential IP with an unchanged format — i.e.
-// Taipower started blocking overseas / cloud-datacenter IPs, not a code or format change. Our
-// code hadn't changed since 2026-09-13. Two mitigations: vercel.json pins the functions to an
-// Asian region, and we also try Taipower's official open-data download for the same dataset
-// (data.gov.tw dataset 8931 → service.taipower.com.tw/.../d006001/001.json). That file carries
-// the same units, same 10-minute timestamp, as an array of objects keyed by the dataset's
-// documented field names (機組類型 / 機組名稱 / 裝置容量(MW) / 淨發電量(MW)) and includes the
-// same "小計" rows. Both are fetched in parallel; genary wins when it answers, otherwise the
-// open-data file is used. If both fail, callers still get an error → the site shows 「未取得」.
-const GENARY_URL = 'https://www.taipower.com.tw/d006/loadGraph/loadGraph/data/genary.json';
-const OPENDATA_URL = 'https://service.taipower.com.tw/data/opendata/apply/file/d006001/001.json';
+const TAIPOWER_URL = 'https://www.taipower.com.tw/d006/loadGraph/loadGraph/data/genary.json';
 const FETCH_TIMEOUT_MS = 8000;
 
 const SOURCE = '台灣電力公司';
@@ -116,35 +103,11 @@ function perFarmOutput(units) {
   return farms;
 }
 
-// Same idea for the open-data file, whose rows are objects keyed by the dataset's documented
-// field names instead of positions (confirmed from a live sample 2026-12-03:
-// {"機組類型":"風力","機組名稱":"觀園","裝置容量(MW)":"30.0","淨發電量(MW)":"17.6",...}).
-// Every row carries its own group, and subtotal rows look like
-// {"機組類型":"風力","機組名稱":"小計(註5)","淨發電量(MW)":"3290.3(11.715%)"}.
-function parseOpenDataUnits(rows) {
-  const units = [];
-  for (const row of rows) {
-    if (!row || typeof row !== 'object' || Array.isArray(row)) continue;
-    const name = String(row['機組名稱'] ?? '').trim();
-    if (!name) continue;
-    if (SUBTOTAL_MARKERS.some((marker) => name.includes(marker))) continue;
-    const outputMw = parseFloat(row['淨發電量(MW)']);
-    if (Number.isNaN(outputMw)) continue;
-    units.push({
-      group: stripTags(row['機組類型']),
-      name,
-      outputMw,
-      capacityMw: parseFloat(row['裝置容量(MW)']),
-    });
-  }
-  return units;
-}
-
-async function fetchJson(url, label) {
+async function fetchUnitsFromTaipower() {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   try {
-    const r = await fetch(url, {
+    const r = await fetch(TAIPOWER_URL, {
       signal: controller.signal,
       headers: {
         // Some Taiwan gov/utility sites reject requests with no browser-like UA/Accept.
@@ -153,72 +116,23 @@ async function fetchJson(url, label) {
         Referer: 'https://www.taipower.com.tw/',
       },
     });
-    if (!r.ok) throw new Error(label + ' http ' + r.status);
-    const rawText = (await r.text()).replace(/^﻿/, '');
+    if (!r.ok) throw new Error('taipower http ' + r.status);
+    const rawText = await r.text();
+    let data;
     try {
-      return JSON.parse(rawText);
+      data = JSON.parse(rawText);
     } catch {
-      throw new Error(label + ' response was not JSON (first 200 chars: ' + rawText.slice(0, 200) + ')');
+      throw new Error('taipower response was not JSON (first 200 chars: ' + rawText.slice(0, 200) + ')');
     }
-  } catch (err) {
-    if (err && err.name === 'AbortError') throw new Error(label + ' timed out after ' + FETCH_TIMEOUT_MS + 'ms');
-    throw err;
+
+    const aaData = Array.isArray(data) ? data : (data.aaData || data.records || []);
+    const units = parseUnits(aaData);
+    // Taipower's top-level datetime field is keyed by an empty string in this feed
+    // (confirmed from a live sample: Object.keys(data) => ["", "aaData", "SubUnitSet"]).
+    const datetime = typeof data[''] === 'string' && data[''] ? data[''] : null;
+    return { units, datetime, rawRowCount: aaData.length };
   } finally {
     clearTimeout(timeout);
-  }
-}
-
-// A feed that answers 200 but no longer contains any wind rows (e.g. a silent format change)
-// is treated as a failure, so the other feed gets a chance instead of the site showing zero.
-function requireWindRows(units, label, rawRowCount) {
-  if (!units.some((u) => u.group.includes(WIND_GROUP_TEXT))) {
-    const groupsFound = [...new Set(units.map((u) => u.group))].join(' | ');
-    throw new Error(
-      label + ': no "' + WIND_GROUP_TEXT + '" rows (' + rawRowCount + ' raw rows, ' + units.length +
-      ' unit rows parsed). groups found: [' + groupsFound + ']'
-    );
-  }
-}
-
-async function fetchGenary() {
-  const data = await fetchJson(GENARY_URL, 'genary');
-  const aaData = Array.isArray(data) ? data : (data.aaData || data.records || []);
-  const units = parseUnits(aaData);
-  requireWindRows(units, 'genary', aaData.length);
-  // Taipower's top-level datetime field is keyed by an empty string in this feed
-  // (confirmed from a live sample: Object.keys(data) => ["", "aaData", "SubUnitSet"]).
-  const datetime = typeof data[''] === 'string' && data[''] ? data[''] : null;
-  return { units, datetime, rawRowCount: aaData.length, feed: 'genary' };
-}
-
-async function fetchOpenData() {
-  const data = await fetchJson(OPENDATA_URL, 'opendata');
-  const rows = Array.isArray(data) ? data : (data.aaData || []);
-  const units = parseOpenDataUnits(rows);
-  requireWindRows(units, 'opendata', rows.length);
-  // "2026-12-03T22:40:00" → "2026-12-03 22:40", the same shape genary's timestamp has, since
-  // the frontend prints this string as-is next to every live number.
-  const m = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})/.exec(String(data.DateTime ?? ''));
-  const datetime = m ? m[1] + ' ' + m[2] : null;
-  return { units, datetime, rawRowCount: rows.length, feed: 'opendata' };
-}
-
-async function fetchUnitsFromTaipower() {
-  // Start both at once so the fallback adds no latency on top of a slow/failed primary.
-  const genary = fetchGenary();
-  const openData = fetchOpenData();
-  openData.catch(() => {}); // avoid an unhandled rejection when genary succeeds
-  try {
-    return await genary;
-  } catch (genaryErr) {
-    try {
-      return await openData;
-    } catch (openDataErr) {
-      throw new Error(
-        'all Taipower feeds failed — ' + String(genaryErr.message || genaryErr) +
-        ' | ' + String(openDataErr.message || openDataErr)
-      );
-    }
   }
 }
 
