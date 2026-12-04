@@ -1,0 +1,33 @@
+破風計畫（Powind）— 第三方素材說明 / Third-party materials
+
+本專案由破風計畫 YCC 隊撰寫的程式碼與內容，依 MIT 授權釋出（見 LICENSE）。
+下列第三方素材「不」在 MIT 授權範圍內，使用時請依各自的原始授權條款辦理。
+
+The code and content written by Team YCC are released under the MIT License
+(see LICENSE). The third-party materials listed below are NOT covered by that
+license and remain subject to their own original terms.
+
+1. 首頁照片（以 base64 嵌入於 index.html）
+   來源：總統府 Flickr「總統出席海洋離岸風場啟動典禮」（政府公開影像）。
+   使用請依原始授權標示出處。
+   Homepage photo (embedded in index.html as base64): Office of the President,
+   Republic of China (Taiwan), Flickr. Use per its original license with attribution.
+
+2. 衛星影像：網站地圖底圖（執行時由 server.arcgisonline.com 載入）與 taiwan-satellite-map.png
+   來源：Esri World Imagery（Tiles © Esri）。依 Esri 的使用條款。
+   Satellite imagery (map tiles loaded at runtime, and taiwan-satellite-map.png):
+   Esri World Imagery, subject to Esri's terms of use.
+
+3. 透過 CDN 載入的函式庫與字型（未包含在本 repo 中）
+   Leaflet、GSAP（含 ScrollTrigger、SplitText）、Google Fonts（Noto Serif TC、
+   Noto Sans TC、IBM Plex Mono），各依其授權條款。
+   Libraries and fonts loaded from CDNs (not included in this repository):
+   Leaflet, GSAP (incl. ScrollTrigger, SplitText), Google Fonts — each under its own license.
+
+4. 資料
+   台灣電力公司、經濟部能源署、政府資料開放平臺之資料，依「政府資料開放授權條款－第1版」
+   或各機關公告之條款使用；BloombergNEF 數據為引用其公開資訊，權利屬原作者。
+   Data from Taiwan Power Company, the Energy Administration (MOEA) and data.gov.tw
+   are used under the Open Government Data License, version 1.0, or the terms
+   published by each agency. BloombergNEF figures are cited from public material
+   and remain the property of their owner.
