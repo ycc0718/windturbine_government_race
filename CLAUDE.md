@@ -55,7 +55,8 @@
   - 已試過但無效（已 revert）：(1) `vercel.json` 把 functions 固定到東京 `hnd1`（`x-vercel-id` 確認真的跑在 hnd1）→ genary 照樣 403；(2) 改抓政府資料開放平台 8931 的官方下載檔 `https://service.taipower.com.tw/data/opendata/apply/file/d006001/001.json` 當備援 → 從 Vercel 打直接逾時（8 秒無回應）。結論：台電擋的是所有海外／雲端機房 IP，不只美國。
   - 瀏覽器端直接抓也不行：genary 跟 001.json 都沒有 CORS header（從網站頁面 fetch 都是 `Failed to fetch`）。
   - 備註：001.json 跟 genary 同一份資料、同一個時間戳，row 是物件（`機組類型`/`機組名稱`/`裝置容量(MW)`/`淨發電量(MW)`），同樣有「小計」列要排除，`DateTime` 格式是 `2026-12-03T22:40:00`。要做 parser 的話可以參考 commit f7a1c25（已被 revert）裡的 `parseOpenDataUnits`。
-  - 剩下的方向都需要一個台灣 IP 的中繼（例如 GCP asia-east1 彰化機房的 Cloud Run／排程，或使用者自己的機器定時抓了寫進 Upstash Redis，Vercel 端改讀 Redis），要等使用者決定。
+  - 2026-12-04 再測：使用者在 Google Cloud Shell 跑測試，`ipinfo.io/country` 回 `TW`（Google 台灣機房），genary 一樣回 403 → **台電擋的是雲端機房 IP，不是只擋海外**，所以 GCP asia-east1 中繼這條路也不通（當時只測試、沒有建立任何 GCP 專案或服務）。
+  - 目前唯一確認抓得到的是家用網路 IP。剩下的方向：使用者自己長時間開機的電腦／樹莓派定時抓 genary 寫進 Upstash Redis、Vercel 端改讀 Redis（快照太舊就顯示「未取得」）；或向台電／資料開放平台反映雲端 IP 被擋。要等使用者決定。
 - 台電資料裡出現新機組「龍三風」（2026-12-03 當時出力 378.7 MW），`FARM_UNIT_NAMES` 跟 `FARMS` 都還沒有對應項目：它有計入全國風力總量，但不會出現在任何風場卡片上。要不要新增卡片、卡片資料（座標、容量等）要問使用者。
 - 部分陸域場站的座標是「概略推估」（使用者自己標註過，不是精確測量），已在對應 `note` 裡註明。
 - 這個開發環境本身的網路連不到 taipower.com.tw / gov.tw 等網域（WebFetch 一律 403），所以每次要驗證即時資料/新增資料，都得靠使用者貼上真實截圖或 API 回應 JSON，不能自己 fetch 驗證。WebSearch 可以正常使用。
